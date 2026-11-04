@@ -1,0 +1,31 @@
+name: requestlab
+
+x-env: &env
+  LAB_NET: ${LAB_NET:-172.28.0}
+
+networks:
+  lab:
+    ipam:
+      config:
+        - subnet: ${LAB_NET:-172.28.0}.0/24
+
+volumes:
+  certs:
+  state:
+
+services:
+  client:
+    image: ghcr.io/hdelazeri/requestlab-client:${LAB_TAG:-dev}
+    build:
+      context: ./client
+    environment: *env
+    dns:
+      - ${LAB_NET:-172.28.0}.5
+    volumes:
+      - certs:/certs:ro
+      - state:/state
+    tty: true
+    stdin_open: true
+    networks:
+      lab:
+        ipv4_address: ${LAB_NET:-172.28.0}.50
