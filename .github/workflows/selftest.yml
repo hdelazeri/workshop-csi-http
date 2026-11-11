@@ -1,0 +1,21 @@
+name: selftest
+
+on:
+  - push
+  - pull_request
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start lab
+        run: docker compose up -d --build pki dns-auth dns app edge decoy client
+
+      - name: Selftest
+        run: docker compose exec -T client lab-selftest
+
+      - name: Failure logs
+        if: failure()
+        run: docker compose logs

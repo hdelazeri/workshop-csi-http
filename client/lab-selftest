@@ -1,0 +1,87 @@
+#!/bin/bash
+# lab-selftest: percorre os 8 cenários e confere, por asserção, a evidência do lado do servidor.
+# Uso, no container client:  lab-selftest     (deixa o laboratório saudável no fim)
+NET="${LAB_NET:-172.28.0}"
+RES="$NET.5"; AUTH="$NET.6"; EDGE_IP="$NET.10"; DECOY_IP="$NET.99"
+CA="${CURL_CA_BUNDLE:-/certs/ca.pem}"; CERTS=/certs
+pass=0; fail=0
+t() {  # t "descrição" "obtido" "trecho esperado"
+  if [[ "$2" == *"$3"* ]]; then printf '  ok    %s\n' "$1"; pass=$((pass+1))
+  else printf '  FALHA %s\n        esperado conter: %s\n        obtido: %s\n' "$1" "$3" "$2"; fail=$((fail+1)); fi
+}
+sc() { openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test "$@" </dev/null 2>&1; }
+certs_sent() { sc -showcerts | grep -c 'BEGIN CERTIFICATE'; }
+ttl() { dig "$@" api.requestlab.test | awk '/^api/ {print $2}'; }
+lab reset >/dev/null
+
+echo "baseline"
+t "lab check" "$(lab check 2>&1)" "HTTP  ok"
+t "dig sem @ responde o mesmo que o resolver" "$(dig +short api.requestlab.test)" "$(dig @"$RES" +short api.requestlab.test)"
+
+echo "cenário 1: registro sequestrado"; lab break 1 >/dev/null
+t "resolver devolve o decoy"         "$(dig @"$RES" +short api.requestlab.test)"  "$DECOY_IP"
+t "autoritativo confirma o decoy"    "$(dig @"$AUTH" +short api.requestlab.test)" "$DECOY_IP"
+t "http responde 200 com outro conteúdo" "$(curl -s -w ' [%{http_code}]' http://api.requestlab.test/)" "quem pensa"
+t "serviço legítimo segue no ar"     "$(curl -s -H 'Host: api.requestlab.test' http://$EDGE_IP/healthz)" '"ok":true'
+t "https acusa certificado autoassinado" "$(curl -sS https://api.requestlab.test/healthz 2>&1)" "self-signed certificate"
+lab fix 1 >/dev/null; t "fix 1 volta ao edge" "$(dig @"$RES" +short api.requestlab.test)" "$EDGE_IP"
+
+echo "cenário 2: cache obsoleto"; lab break 2 >/dev/null
+t "resolver ainda serve o decoy"     "$(dig @"$RES" +short api.requestlab.test)"  "$DECOY_IP"
+t "origem já está correta"           "$(dig @"$AUTH" +short api.requestlab.test)" "$EDGE_IP"
+a=$(ttl @"$RES"); sleep 3; b=$(ttl @"$RES")
+t "TTL do resolver regride ($a -> $b)" "$([ "$b" -lt "$a" ] && echo regride)" "regride"
+t "TTL da origem é sempre 120" "$(ttl @"$AUTH")" "120"
+c=$(ttl)
+t "dig sem @ (DNS do Docker) não muda o TTL ($c vs $b)" "$([ "$c" -le "$b" ] && [ "$c" -ge $((b-2)) ] && echo igual)" "igual"
+t "lab status mostra o cenário" "$(lab status)" "ativo: 2"
+lab fix 2 >/dev/null; t "fix 2 limpa o cache" "$(dig @"$RES" +short api.requestlab.test)" "$EDGE_IP"
+
+echo "cenário 3: cadeia incompleta"; lab break 3 >/dev/null
+t "curl: issuer local"               "$(curl -sS https://api.requestlab.test/healthz 2>&1)" "unable to get local issuer certificate"
+t "servidor envia 1 certificado"     "$(certs_sent)" "1"
+t "s_client: código 21"              "$(sc -CAfile "$CA")" "Verify return code: 21"
+t "verify da folha sozinha: erro 20" "$(openssl verify -CAfile "$CA" $CERTS/leaf.pem 2>&1)" "error 20"
+t "verify com a intermediária: OK"   "$(openssl verify -CAfile "$CA" -untrusted $CERTS/int.pem $CERTS/leaf.pem 2>&1)" "leaf.pem: OK"
+lab fix 3 >/dev/null; t "após o fix, 2 certificados" "$(certs_sent)" "2"
+
+echo "cenário 4: identidade divergente"; lab break 4 >/dev/null
+t "curl: nome não casa"              "$(curl -sS https://api.requestlab.test/healthz 2>&1)" "no alternative certificate subject name"
+t "SAN é de outro nome"              "$(sc | openssl x509 -noout -ext subjectAltName 2>&1)" "api.internal.local"
+t "s_client sem hostname: código 0"  "$(sc -CAfile "$CA")" "Verify return code: 0"
+t "s_client -verify_hostname: 62"    "$(sc -CAfile "$CA" -verify_hostname api.requestlab.test)" "Verify return code: 62"
+lab fix 4 >/dev/null
+
+echo "cenário 5: certificado vencido"; lab break 5 >/dev/null
+t "curl: vencido"                    "$(curl -sS https://api.requestlab.test/healthz 2>&1)" "certificate has expired"
+t "s_client: código 10"              "$(sc -CAfile "$CA")" "Verify return code: 10"
+t "-checkend acusa"                  "$(sc | openssl x509 -noout -checkend 2592000)" "Certificate will expire"
+t "curl -k esconde o problema"       "$(curl -sk https://api.requestlab.test/healthz)" '"ok":true'
+lab fix 5 >/dev/null
+t "bônus SNI: sem nome, certificado default" "$(openssl s_client -connect api.requestlab.test:443 -noservername </dev/null 2>/dev/null | openssl x509 -noout -subject)" "default.invalid"
+
+O='Origin: https://app.frontlab.test'
+pre() { curl -s -i -X OPTIONS https://api.requestlab.test/api/data -H "$O" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type'; }
+echo "cenário 6: preflight rejeitado"; lab break 6 >/dev/null
+t "OPTIONS devolve 403"              "$(pre | head -1)" "403"
+t "sem Access-Control-Allow-Origin"  "$(pre | grep -ci 'access-control-allow-origin' | sed 's/^0$/nenhum/')" "nenhum"
+t "curl POST direto funciona (200/401)" "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://api.requestlab.test/api/data)" "401"
+lab fix 6 >/dev/null; t "fix 6: preflight 204" "$(pre | head -1)" "204"
+
+echo "cenário 7: wildcard com credenciais"; lab break 7 >/dev/null
+t "Allow-Origin é *"                 "$(pre | grep -i 'access-control-allow-origin')" "*"
+t "sem Allow-Credentials"            "$(pre | grep -ci 'access-control-allow-credentials' | sed 's/^0$/nenhum/')" "nenhum"
+lab fix 7 >/dev/null
+t "fix 7: origem específica + Vary"  "$(pre | tr -d '\r' | tr 'A-Z' 'a-z')" "access-control-allow-origin: https://app.frontlab.test"
+t "fix 7: Allow-Credentials true"    "$(pre | tr -d '\r' | tr 'A-Z' 'a-z')" "access-control-allow-credentials: true"
+
+evil() { curl -s -i -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://evil.test' -H 'Access-Control-Request-Method: POST'; }
+t "allowlist: origem desconhecida não é ecoada" "$(evil | grep -ci 'access-control-allow-origin' | sed 's/^0$/nenhum/')" "nenhum"
+
+echo "cenário 8: cookie bloqueado por SameSite"; lab break 8 >/dev/null
+t "login define SameSite=Strict"     "$(curl -s -i https://api.requestlab.test/login | grep -i set-cookie)" "SameSite=Strict"
+lab fix 8 >/dev/null
+t "fix 8: SameSite=None; Secure"     "$(curl -s -i https://api.requestlab.test/login | grep -i set-cookie)" "SameSite=None; Secure"
+
+lab reset >/dev/null
+echo; echo "resultado: $pass ok, $fail falhas"; [ "$fail" -eq 0 ]
