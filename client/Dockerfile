@@ -1,6 +1,6 @@
 FROM alpine:3.24
 
-RUN apk add --no-cache bash
+RUN apk add --no-cache bash bind-tools
 
 COPY lab /usr/local/bin/lab
 COPY lab-selftest /usr/local/bin/lab-selftest

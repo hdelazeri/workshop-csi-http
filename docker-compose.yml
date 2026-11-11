@@ -24,6 +24,38 @@ services:
     networks:
       - lab
 
+  dns-auth:
+    image: ghcr.io/hdelazeri/requestlab-dns-auth:${LAB_TAG:-dev}
+    build: 
+      context: ./dns
+      additional_contexts:
+        lib: ./lib
+      dockerfile: Dockerfile
+      args:
+        - DNS_SERVICE=auth
+    environment: *env
+    volumes:
+      - state:/state
+    networks:
+      lab:
+        ipv4_address: ${LAB_NET:-172.28.0}.6
+
+  dns-resolver:
+    image: ghcr.io/hdelazeri/requestlab-dns-resolver:${LAB_TAG:-dev}
+    build: 
+      context: ./dns
+      additional_contexts:
+        lib: ./lib
+      dockerfile: Dockerfile
+      args:
+        - DNS_SERVICE=resolver
+    environment: *env
+    volumes:
+      - state:/state
+    networks:
+      lab:
+        ipv4_address: ${LAB_NET:-172.28.0}.5
+
   client:
     image: ghcr.io/hdelazeri/requestlab-client:${LAB_TAG:-dev}
     build:
