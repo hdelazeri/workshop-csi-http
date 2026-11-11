@@ -1,0 +1,138 @@
+#!/bin/bash
+# lab: controla os cenários do laboratório.
+#   lab check            confere o caminho feliz (DNS, TLS e HTTP)
+#   lab status [-v]      mostra o cenário ativo (-v: o estado de cada camada)
+#   lab break <1-8>      ativa um cenário (desfaz qualquer outro antes)
+#   lab fix <1-8>        corrige o cenário
+#   lab reset            volta tudo ao estado saudável
+
+set -euo pipefail
+
+STATE="${STATE:-/state}"
+NET="${LAB_NET:-172.28.0}"
+RES="$NET.5"
+EDGE_IP="$NET.10"
+
+mkdir -p "$STATE/applied"
+
+CHAMADO=(
+  ""
+  "o site abre, mas mostra outra coisa"
+  "a zona está certa, mas a aplicação ainda bate no lugar errado"
+  "funciona no navegador, mas o serviço que chama a API quebra"
+  "o certificado é de uma CA confiável e mesmo assim recusa"
+  "começou a falhar de madrugada"
+  "o botão não carrega os dados, mas a API está no ar"
+  "copiei * do Stack Overflow e agora, com cookie, não funciona"
+  "o usuário está logado e toda chamada devolve 401"
+)
+
+val() {
+    cut -d' ' -f1 "$STATE/$1" 2>/dev/null || echo ok
+}
+
+# set_key <chave> <valor> [serviço...]: grava o estado e espera cada serviço confirmar
+set_key() {
+  local key=$1 val="$2 $(date +%s)$RANDOM$RANDOM"; shift 2
+
+  printf '%s' "$val" > "$STATE/$key.tmp" && mv "$STATE/$key.tmp" "$STATE/$key"
+
+  local svc i
+
+  for svc in "$@"; do
+    for i in $(seq 1 40); do
+      [ "$(cat "$STATE/applied/$svc.$key" 2>/dev/null || true)" = "$val" ] && continue 2
+
+      sleep 0.25
+    done
+
+    echo "ERRO: '$svc' não confirmou $key em 10 s (veja: docker compose logs $svc)" >&2
+
+    exit 1
+  done
+}
+
+flush_resolver() {
+    set_key dns.flush go dns;
+}
+
+set_active() {
+    printf '%s' "$1" > "$STATE/lab.active"; 
+}
+
+
+heal() {
+  [ "$(val dns.zone)" = ok ] || { set_key dns.zone ok dns-auth; flush_resolver; }
+  [ "$(cat "$STATE/lab.active" 2>/dev/null)" = 2 ] && flush_resolver
+  [ "$(val tls.mode)" = ok ] || set_key tls.mode ok edge
+  [ "$(val app.scenario)" = ok ] || set_key app.scenario ok
+  set_active ""
+}
+
+cmd_break() {
+  heal
+
+  case "$1" in
+    1) set_key dns.zone hijack dns-auth; flush_resolver ;;
+    2) set_key dns.zone hijack dns-auth; flush_resolver
+       dig @"$RES" +short api.requestlab.test >/dev/null
+       set_key dns.zone ok dns-auth ;;
+    3) set_key tls.mode chain edge ;;
+    4) set_key tls.mode host edge ;;
+    5) set_key tls.mode expired edge ;;
+    6) set_key app.scenario no-cors ;;
+    7) set_key app.scenario wildcard-creds ;;
+    8) set_key app.scenario samesite-strict ;;
+  esac
+
+  set_active "$1"
+
+  echo "cenário $1 ativo."
+  echo "chamado: \"${CHAMADO[$1]}\""
+}
+
+cmd_fix() {
+  case "$1" in
+    1|2) set_key dns.zone ok dns-auth; flush_resolver ;;
+    3|4|5) set_key tls.mode ok edge ;;
+    6|7|8) set_key app.scenario ok ;;
+  esac
+
+  set_active ""
+
+  echo "cenário $1 corrigido."
+}
+
+need_n() {
+    [[ "${1:-}" =~ ^[1-8]$ ]] || { echo "uso: lab $2 <1-8>" >&2; exit 2; }; 
+}
+
+case "${1:-}" in
+  break) need_n "${2:-}" break; cmd_break "$2" ;;
+
+  fix)   need_n "${2:-}" fix;   cmd_fix "$2" ;;
+
+  reset) set_key dns.zone ok dns-auth; flush_resolver; set_key tls.mode ok edge; set_key app.scenario ok
+         set_active ""; echo "laboratório restaurado." ;;
+
+  status)
+    a=$(cat "$STATE/lab.active" 2>/dev/null || true)
+    echo "cenário ativo: ${a:-nenhum}"
+    if [ "${2:-}" = "-v" ]; then
+      printf 'dns.zone=%s  tls.mode=%s  app.scenario=%s\n' "$(val dns.zone)" "$(val tls.mode)" "$(val app.scenario)"
+    fi ;;
+
+  check)
+    rc=0
+    ip=$(dig @"$RES" +short api.requestlab.test | head -1)
+    if [ "$ip" = "$EDGE_IP" ]; then echo "DNS   ok  (api.requestlab.test -> $ip)"
+    else echo "DNS   FALHOU (veio: ${ip:-nada})"; rc=1; fi
+    if curl -fsS -m 5 https://api.requestlab.test/healthz >/dev/null 2>&1; then echo "TLS   ok  (cadeia, nome e validade aceitos)"
+    else echo "TLS   FALHOU"; rc=1; fi
+    code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST https://api.requestlab.test/api/data || true)
+    if [ "$code" = "401" ]; then echo "HTTP  ok  (API respondeu 401 sem cookie, como esperado)"
+    else echo "HTTP  FALHOU (código: $code)"; rc=1; fi
+    exit $rc ;;
+    
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
