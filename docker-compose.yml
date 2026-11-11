@@ -119,3 +119,31 @@ services:
     networks:
       lab:
         ipv4_address: ${LAB_NET:-172.28.0}.50
+
+  browser:                             # Chromium em container, em http://localhost:3000
+    image: ghcr.io/hdelazeri/requestlab-browser:${LAB_TAG:-dev}
+    build: 
+      context: browser
+      dockerfile: Dockerfile
+    dns: 
+      - ${LAB_NET:-172.28.0}.5
+    shm_size: 1gb
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: America/Sao_Paulo
+      CHROME_CLI: https://app.frontlab.test
+    volumes: 
+      - certs:/certs:ro
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+      edge:
+        condition: service_started
+    ports: 
+      - 127.0.0.1:3000:3000
+    networks: 
+      lab:
+        ipv4_address: ${LAB_NET:-172.28.0}.60
