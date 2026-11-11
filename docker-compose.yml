@@ -56,6 +56,17 @@ services:
       lab:
         ipv4_address: ${LAB_NET:-172.28.0}.5
 
+  app:
+    image: ghcr.io/hdelazeri/requestlab-app:${LAB_TAG:-dev}
+    build: 
+      context: app
+      dockerfile: Dockerfile
+    volumes:
+      - state:/state:ro
+    networks: 
+      lab: 
+        ipv4_address: ${LAB_NET:-172.28.0}.20
+
   edge:
     image: ghcr.io/hdelazeri/requestlab-edge:${LAB_TAG:-dev}
     build:
@@ -70,6 +81,8 @@ services:
     depends_on:
       pki:
         condition: service_completed_successfully
+      app: 
+        condition: service_started
     networks: 
       lab: 
         ipv4_address: ${LAB_NET:-172.28.0}.10
