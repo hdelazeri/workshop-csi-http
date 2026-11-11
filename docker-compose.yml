@@ -56,6 +56,38 @@ services:
       lab:
         ipv4_address: ${LAB_NET:-172.28.0}.5
 
+  edge:
+    image: ghcr.io/hdelazeri/requestlab-edge:${LAB_TAG:-dev}
+    build:
+      context: edge
+      additional_contexts:
+        lib: ./lib
+      dockerfile: Dockerfile
+    environment: *env
+    volumes:
+      - certs:/certs:ro
+      - state:/state
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+    networks: 
+      lab: 
+        ipv4_address: ${LAB_NET:-172.28.0}.10
+
+  decoy:
+    image: ghcr.io/hdelazeri/requestlab-decoy:${LAB_TAG:-dev}
+    build: 
+      context: decoy
+      dockerfile: Dockerfile
+    volumes:
+      - certs:/certs:ro
+    depends_on:
+      pki: 
+        condition: service_completed_successfully
+    networks: 
+      lab: 
+        ipv4_address: ${LAB_NET:-172.28.0}.99
+
   client:
     image: ghcr.io/hdelazeri/requestlab-client:${LAB_TAG:-dev}
     build:

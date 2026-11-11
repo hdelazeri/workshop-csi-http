@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RequestLab · front</title>
+<style>body{font:16px system-ui;margin:2rem;max-width:42rem}button{font:inherit;padding:.4rem .8rem;margin-right:.5rem}pre{background:#111;color:#0f0;padding:1rem;min-height:5rem;white-space:pre-wrap}</style>
+<h1>RequestLab</h1>
+<p>Front em <code>app.frontlab.test</code>, API em <code>api.requestlab.test</code>.</p>
+<p><a href="https://api.requestlab.test/login"><button>1. Entrar (SSO)</button></a>
+<button id="load">2. Carregar dados</button></p>
+<pre id="out">pronto.</pre>
+<script>
+const out = document.getElementById('out');
+document.getElementById('load').onclick = async () => {
+  out.textContent = 'chamando a API...';
+  try {
+    const r = await fetch('https://api.requestlab.test/api/data', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },   // dispara preflight
+      body: JSON.stringify({ ping: true }),
+    });
+    out.textContent = r.status + ' ' + (await r.text());
+  } catch (e) {
+    out.textContent = 'ERRO: ' + e.message + '\n(veja o Console do DevTools)';
+  }
+};
+</script>
