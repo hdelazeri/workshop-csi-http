@@ -55,7 +55,10 @@ dig @\$LAB_NET.5 $A +short
 dig @\$LAB_NET.6 $A +short
 curl -s http://$A/
 curl -s -H 'Host: $A' http://\$LAB_NET.10/healthz
+curl -sS https://$A/
 curl -sS https://$A/healthz
+curl -si https://$A/login | tr -d '\\r' | grep -iE "^HTTP|location|set-cookie"
+curl -si -X POST https://$A/api/data | tr -d '\\r' | grep -iE "^HTTP|content-type|^\\{"
 $SC -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
 $SC </dev/null 2>/dev/null | openssl x509 -noout -issuer -ext subjectAltName
 C
@@ -109,14 +112,16 @@ C
 
 # --- o que validar no navegador (http://localhost:3000) ---
 browser_1() { cat <<'B'
-Abra https://api.requestlab.test/healthz direto na barra.
+Abra https://api.requestlab.test/ direto na barra.
   Esperado: cadeado válido (emissor RequestLab Intermediate CA) e a página do impostor,
-  "Você não está falando com quem pensa que está", em vez do {"ok":true}.
+  "Você não está falando com quem pensa que está".
+O impostor imita a API: /healthz devolve o mesmo {"ok":true} e /login redireciona para o front;
+  só /api/data denuncia: {"ok":true,"scenario":"decoy",...} em vez do 401 sem cookie.
 B
 }
 browser_2() { cat <<'B'
 Mesmo sintoma do cenário 1 (cache do resolver ainda aponta para o decoy):
-  https://api.requestlab.test/healthz -> cadeado válido e a página do impostor.
+  https://api.requestlab.test/ -> cadeado válido e a página do impostor.
   (O Chromium também guarda DNS por ~1 min: se não mudar, abra uma aba nova.)
 B
 }

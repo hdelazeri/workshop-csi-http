@@ -44,7 +44,7 @@ O que conferir no navegador em cada cenário:
 
 | N | No navegador |
 | --- | --- |
-| 1 | `https://api.requestlab.test/healthz`: cadeado válido, mas a página do impostor em vez de `{"ok":true}` |
+| 1 | `https://api.requestlab.test/`: cadeado válido, mas a página do impostor; `/healthz` e `/login` imitam a API, e `/api/data` devolve JSON com `"scenario":"decoy"` |
 | 2 | igual ao 1 (cache do resolver ainda aponta para o decoy); o Chromium também cacheia DNS por ~1 min |
 | 3 | `ERR_CERT_AUTHORITY_INVALID` na API; o front (`app.frontlab.test`) segue abrindo |
 | 4 | `ERR_CERT_COMMON_NAME_INVALID` |

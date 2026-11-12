@@ -23,7 +23,11 @@ t "resolver devolve o decoy"         "$(dig @"$RES" +short api.requestlab.test)"
 t "autoritativo confirma o decoy"    "$(dig @"$AUTH" +short api.requestlab.test)" "$DECOY_IP"
 t "http responde 200 com outro conteúdo" "$(curl -s -w ' [%{http_code}]' http://api.requestlab.test/)" "quem pensa"
 t "serviço legítimo segue no ar"     "$(curl -s -H 'Host: api.requestlab.test' http://$EDGE_IP/healthz)" '"ok":true'
-t "https do impostor tem certificado válido e responde 200" "$(curl -sS -w ' [%{http_code}]' https://api.requestlab.test/healthz 2>&1)" "quem pensa"
+t "https do impostor tem certificado válido e responde 200" "$(curl -sS -w ' [%{http_code}]' https://api.requestlab.test/ 2>&1)" "quem pensa"
+t "impostor imita o /healthz (mesmo JSON)" "$(curl -sS https://api.requestlab.test/healthz 2>&1)" '{"ok":true}'
+t "impostor imita o /login (302 para o front)" "$(curl -sS -i https://api.requestlab.test/login 2>&1 | tr -d '\r' | grep -iE '^(HTTP|location)')" "https://app.frontlab.test/"
+t "impostor devolve JSON diferente em /api/data" "$(curl -sS -i -X POST https://api.requestlab.test/api/data 2>&1 | tr -d '\r' | grep -iE '^(HTTP|content-type|\{)')" '"scenario":"decoy"'
+t "impostor responde o preflight com CORS" "$(curl -sS -i -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST' 2>&1 | tr -d '\r' | tr 'A-Z' 'a-z')" "access-control-allow-origin: https://app.frontlab.test"
 t "s_client: código 0 (o TLS está correto)" "$(sc -CAfile "$CA")" "Verify return code: 0"
 t "lab check acusa só DNS e HTTP" "$(lab check 2>&1 | grep -c FALHOU)" "2"
 lab fix 1 >/dev/null; t "fix 1 volta ao edge" "$(dig @"$RES" +short api.requestlab.test)" "$EDGE_IP"
@@ -33,7 +37,7 @@ t "resolver ainda serve o decoy"     "$(dig @"$RES" +short api.requestlab.test)"
 t "origem já está correta"           "$(dig @"$AUTH" +short api.requestlab.test)" "$EDGE_IP"
 a=$(ttl @"$RES"); sleep 3; b=$(ttl @"$RES")
 t "TTL do resolver regride ($a -> $b)" "$([ "$b" -lt "$a" ] && echo regride)" "regride"
-t "TTL da origem é sempre 120" "$(ttl @"$AUTH")" "120"
+t "TTL da origem é sempre 30" "$(ttl @"$AUTH")" "30"
 c=$(ttl)
 t "dig sem @ (DNS do Docker) não muda o TTL ($c vs $b)" "$([ "$c" -le "$b" ] && [ "$c" -ge $((b-2)) ] && echo igual)" "igual"
 t "lab status mostra o cenário" "$(lab status)" "ativo: 2"
