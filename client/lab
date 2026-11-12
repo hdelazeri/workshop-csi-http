@@ -53,7 +53,7 @@ set_key() {
 }
 
 flush_resolver() {
-    set_key dns.flush go dns;
+    set_key dns.flush go dns-resolver;
 }
 
 set_active() {

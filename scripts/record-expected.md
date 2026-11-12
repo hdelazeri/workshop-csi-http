@@ -8,7 +8,7 @@ Grava a saída real dos comandos de diagnóstico de cada cenário (1 a 8) em `gu
 - Laboratório no ar, incluindo o navegador:
 
   ```bash
-  docker compose up -d pki dns-auth dns app edge decoy client browser
+  docker compose up -d pki dns-auth dns-resolver app edge decoy client browser
   ```
 
 - Navegador do laboratório aberto em `http://localhost:3000`, com o DevTools disponível.
@@ -82,7 +82,7 @@ O código de saída ajuda a distinguir falha de comando de saída vazia. Os nome
 
 | Sintoma | O que fazer |
 | --- | --- |
-| "o container client não está no ar" | `docker compose up -d pki dns-auth dns app edge decoy client browser` |
+| "o container client não está no ar" | `docker compose up -d pki dns-auth dns-resolver app edge decoy client browser` |
 | "o baseline não está verde" | rode `docker compose exec client lab check` e volte à etapa que falha (PKI, DNS, borda ou API) |
 | `lab` falha com timeout de confirmação | `docker compose logs <serviço>` do serviço citado na mensagem |
 | Navegador não abre em `localhost:3000` | etapa 7 ainda não validada; use `--no-pause` e confira o navegador depois, ou o plano B (projetar o navegador) |

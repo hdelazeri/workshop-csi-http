@@ -19,4 +19,4 @@ AUTH_IP="$NET.6" envsubst < /run/lab/dnsmasq.conf.tmpl > /run/lab/dnsmasq.conf
 dnsmasq --keep-in-foreground --conf-file="/run/lab/dnsmasq.conf" &
 sleep 1
 
-watch dns.flush dns flush
+watch dns.flush dns-resolver flush

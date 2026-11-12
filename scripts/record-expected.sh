@@ -34,7 +34,7 @@ cl() { docker compose exec -T client "$@" </dev/null; }
 # --- pré-checagens ---
 docker compose version >/dev/null 2>&1 || { echo "docker compose não encontrado"; exit 1; }
 cl true 2>/dev/null || { echo "o container client não está no ar. Suba com:"
-  echo "  docker compose up -d pki dns-auth dns app edge decoy client browser"; exit 1; }
+  echo "  docker compose up -d pki dns-auth dns-resolver app edge decoy client browser"; exit 1; }
 
 mkdir -p "$OUT"
 trap 'echo; echo "restaurando o laboratório (lab reset)..."; cl lab reset >/dev/null 2>&1' EXIT
