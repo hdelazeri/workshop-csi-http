@@ -33,6 +33,7 @@ leaf () {
 
 leaf leaf      api.requestlab.test "DNS:api.requestlab.test,DNS:app.frontlab.test" 397
 leaf wronghost api.internal.local  "DNS:api.internal.local"                         397
+leaf decoy     api.requestlab.test "DNS:api.requestlab.test"                       397
 
 # --- folha vencida, com janela explícita no passado (sem depender de faketime) ---
 mkdir -p ca-db/newcerts; : > ca-db/index.txt; echo 1000 > ca-db/serial
@@ -58,11 +59,6 @@ end=$(date -u -d "@$((now - 370*86400))" +%Y%m%d%H%M%SZ 2>/dev/null) || end=2024
 openssl ca -batch -notext -config ca-db/ca.cnf -cert int.pem -keyfile int-key.pem \
   -in leaf.csr -extfile leaf.ext -startdate "$start" -enddate "$end" -out expired.pem 2>/dev/null
 cat expired.pem int.pem > expired-fullchain.pem
-
-# --- decoy: autoassinado, com o mesmo nome ---
-openssl req -x509 -new -nodes -newkey rsa:2048 -days 825 \
-  -subj "/CN=api.requestlab.test" -addext "subjectAltName=DNS:api.requestlab.test" \
-  -keyout decoy-key.pem -out decoy.pem 2>/dev/null
 
 # certificado "default" (servidor sem SNI casando): usado no bônus de SNI
 openssl req -x509 -new -nodes -newkey rsa:2048 -days 825 -subj "/CN=default.invalid" \

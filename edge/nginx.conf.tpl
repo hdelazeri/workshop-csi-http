@@ -10,6 +10,13 @@ http {
   client_body_temp_path /run/lab/tmp/body;
   proxy_temp_path       /run/lab/tmp/proxy;
 
+  # Cada requisição abre uma conexão nova e faz um handshake completo. Sem isso, o navegador
+  # reaproveita a conexão (keep-alive) e a retomada de sessão TLS: o worker antigo segue
+  # servindo o certificado anterior depois do reload e o "lab break" não aparece no navegador.
+  keepalive_timeout 0;
+  ssl_session_tickets off;
+  ssl_session_cache off;
+
   # Sem SNI (ou com um nome desconhecido): certificado default.invalid. Bônus de SNI.
   server {
     listen 443 ssl default_server;

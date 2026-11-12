@@ -1,0 +1,16 @@
+$ curl -si -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' | tr -d '\r'
+HTTP/1.1 403 Forbidden
+Server: nginx/1.31.8
+Date: Thu, 12 Nov 2026 00:35:17 GMT
+Transfer-Encoding: chunked
+Connection: close
+(saída: 0)
+
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://api.requestlab.test/api/data -H 'Content-Type: application/json' -d '{}'
+401
+(saída: 0)
+
+$ curl -s -X POST https://api.requestlab.test/api/data -H 'Content-Type: application/json' -H 'Cookie: session=s3cr3t' -d '{}'
+{"ok":true,"scenario":"no-cors","at":"2026-11-12T00:35:18.083Z"}
+(saída: 0)
+

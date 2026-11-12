@@ -1,0 +1,17 @@
+$ curl -si https://api.requestlab.test/login | tr -d '\r' | grep -iE "^HTTP|set-cookie|location"
+HTTP/1.1 302 Found
+Set-Cookie: session=s3cr3t; SameSite=Strict; Secure; HttpOnly; Path=/
+Location: https://app.frontlab.test/
+(saída: 0)
+
+$ curl -si -X POST https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Content-Type: application/json' -d '{}' | tr -d '\r' | grep -iE "^HTTP|access-control|^\{"
+HTTP/1.1 401 Unauthorized
+Access-Control-Allow-Origin: https://app.frontlab.test
+Access-Control-Allow-Credentials: true
+{"ok":false,"error":"sem cookie de sessao","scenario":"samesite-strict"}
+(saída: 0)
+
+$ curl -s -X POST https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Content-Type: application/json' -H 'Cookie: session=s3cr3t' -d '{}'
+{"ok":true,"scenario":"samesite-strict","at":"2026-11-12T00:37:05.129Z"}
+(saída: 0)
+

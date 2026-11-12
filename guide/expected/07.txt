@@ -1,0 +1,11 @@
+$ curl -si -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' | tr -d '\r'
+HTTP/1.1 204 No Content
+Server: nginx/1.31.8
+Date: Thu, 12 Nov 2026 00:36:25 GMT
+Connection: close
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: content-type
+Access-Control-Max-Age: 5
+(saída: 0)
+

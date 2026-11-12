@@ -1,0 +1,34 @@
+$ dig @$LAB_NET.5 api.requestlab.test +short
+172.28.0.99
+(saída: 0)
+
+$ dig @$LAB_NET.6 api.requestlab.test +short
+172.28.0.99
+(saída: 0)
+
+$ curl -s http://api.requestlab.test/
+<!doctype html><meta charset="utf-8"><title>decoy</title>
+<h1>Você não está falando com quem pensa que está</h1>
+<p>Este é o container <code>decoy</code>. A resposta foi 200 OK.</p>
+(saída: 0)
+
+$ curl -s -H 'Host: api.requestlab.test' http://$LAB_NET.10/healthz
+{"ok":true}
+(saída: 0)
+
+$ curl -sS https://api.requestlab.test/healthz
+<!doctype html><meta charset="utf-8"><title>decoy</title>
+<h1>Você não está falando com quem pensa que está</h1>
+<p>Este é o container <code>decoy</code>. A resposta foi 200 OK.</p>
+(saída: 0)
+
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
+Verify return code: 0 (ok)
+(saída: 0)
+
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test </dev/null 2>/dev/null | openssl x509 -noout -issuer -ext subjectAltName
+issuer=O=RequestLab, CN=RequestLab Intermediate CA
+X509v3 Subject Alternative Name: 
+    DNS:api.requestlab.test
+(saída: 0)
+

@@ -1,0 +1,16 @@
+$ dig @$LAB_NET.5 api.requestlab.test +noall +answer
+api.requestlab.test.	120	IN	A	172.28.0.99
+(saída: 0)
+
+$ dig @$LAB_NET.6 api.requestlab.test +noall +answer
+api.requestlab.test.	120	IN	A	172.28.0.10
+(saída: 0)
+
+$ sleep 3; dig @$LAB_NET.5 api.requestlab.test +noall +answer
+api.requestlab.test.	117	IN	A	172.28.0.99
+(saída: 0)
+
+$ dig api.requestlab.test +noall +answer
+api.requestlab.test.	116	IN	A	172.28.0.99
+(saída: 0)
+

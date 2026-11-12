@@ -1,0 +1,22 @@
+$ curl -sS https://api.requestlab.test/healthz
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'api.requestlab.test'
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+(saída: 60)
+
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName
+X509v3 Subject Alternative Name: 
+    DNS:api.internal.local
+(saída: 0)
+
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
+Verify return code: 0 (ok)
+(saída: 0)
+
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem -verify_hostname api.requestlab.test </dev/null 2>&1 | grep -E "Verify return"
+Verify return code: 62 (hostname mismatch)
+(saída: 0)
+

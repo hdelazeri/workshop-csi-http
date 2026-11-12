@@ -1,0 +1,29 @@
+$ curl -sS https://api.requestlab.test/healthz
+curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+(saída: 60)
+
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -showcerts </dev/null 2>/dev/null | grep -c "BEGIN CERT"
+1
+(saída: 0)
+
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "verify error|Verify return"
+verify error:num=20:unable to get local issuer certificate
+verify error:num=21:unable to verify the first certificate
+Verify return code: 21 (unable to verify the first certificate)
+(saída: 0)
+
+$ openssl verify -CAfile /certs/ca.pem /certs/leaf.pem
+CN=api.requestlab.test
+error 20 at 0 depth lookup: unable to get local issuer certificate
+error /certs/leaf.pem: verification failed
+(saída: 2)
+
+$ openssl verify -CAfile /certs/ca.pem -untrusted /certs/int.pem /certs/leaf.pem
+/certs/leaf.pem: OK
+(saída: 0)
+
