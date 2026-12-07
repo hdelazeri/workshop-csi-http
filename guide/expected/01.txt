@@ -13,7 +13,7 @@ $ curl -s http://api.requestlab.test/
 (saída: 0)
 
 $ curl -s -H 'Host: api.requestlab.test' http://$LAB_NET.10/healthz
-{"ok":true}
+{"ok":true,"server":"edge"}
 (saída: 0)
 
 $ curl -sS https://api.requestlab.test/
@@ -23,7 +23,7 @@ $ curl -sS https://api.requestlab.test/
 (saída: 0)
 
 $ curl -sS https://api.requestlab.test/healthz
-{"ok":true}
+{"ok":true,"server":"decoy"}
 (saída: 0)
 
 $ curl -si https://api.requestlab.test/login | tr -d '\r' | grep -iE "^HTTP|location|set-cookie"
@@ -37,7 +37,7 @@ Content-Type: application/json
 {"ok":true,"scenario":"decoy","source":"impostor","at":"1970-01-01T00:00:00.000Z"}
 (saída: 0)
 
-$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return" | head -1
 Verify return code: 0 (ok)
 (saída: 0)
 

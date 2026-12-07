@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
     return res.end();
   }
 
-  if (url.pathname === "/healthz") return json(200, { ok: true });
+  if (url.pathname === "/healthz") return json(200, { ok: true, server: "edge" });
 
   if (url.pathname === "/login") {
     const attrs =

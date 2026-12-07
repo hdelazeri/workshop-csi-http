@@ -153,14 +153,20 @@ function desenharProxima() {
   if (!bloco || !etapa) return;
 
   const resta = faltam(etapa.ids, marcas);
-  $('[data-proxima-bloqueada]', bloco)!.hidden = resta === 0;
-  $('[data-proxima-link]', bloco)!.hidden = resta > 0;
+  const final = bloco.dataset.final !== undefined;
+  const verbo = final ? 'concluir' : 'continuar';
+  if (!final) {
+    $('[data-proxima-bloqueada]', bloco)!.hidden = resta === 0;
+    $('[data-proxima-link]', bloco)!.hidden = resta > 0;
+  }
   $('[data-proxima-motivo]', bloco)!.textContent =
     resta === 0
-      ? 'Etapa concluída.'
+      ? final
+        ? 'Workshop concluído. Pode fechar esta página.'
+        : 'Etapa concluída.'
       : resta === 1
-        ? 'Falta 1 confirmação para continuar'
-        : `Faltam ${resta} confirmações para continuar`;
+        ? `Falta 1 confirmação para ${verbo}`
+        : `Faltam ${resta} confirmações para ${verbo}`;
 }
 
 function desenhar() {

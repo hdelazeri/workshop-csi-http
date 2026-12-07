@@ -16,12 +16,12 @@ fases:
     - id: g01-i1
       titulo: Abrir a API no navegador
       onde: navegador
-      instrucao: Digite `https://api.requestlab.test/` na barra de endereço. Olhe o cadeado e o conteúdo.
+      instrucao: Digite `https://api.requestlab.test/` na barra de endereço. Olhe o conteúdo e o cadeado, que aparece como `Connection is secure` no menu do ícone à esquerda do endereço.
       dicas:
         - Comece pelo que um usuário veria, antes de olhar qualquer protocolo.
-        - Use a barra de endereço do navegador do laboratório e o ícone ao lado do endereço.
+        - Use a barra de endereço do navegador do laboratório e o ícone à esquerda do endereço.
         - Abra `https://api.requestlab.test/` e compare o que aparece com o que você esperaria de uma API.
-      frase: Percebi que `https://api.requestlab.test/` abriu com cadeado e sem aviso, mas o conteúdo não parece ser o da API.
+      frase: Percebi que `https://api.requestlab.test/` abriu com `Connection is secure` e sem aviso, mas o conteúdo não parece ser o da API.
     - id: g01-i2
       titulo: Perguntar ao resolvedor e ao autoritativo
       instrucao: Faça a mesma pergunta aos dois servidores de DNS e compare com o endereço do `edge`.
@@ -45,7 +45,7 @@ fases:
         - Olhe a camada de HTTP, mas sem depender do nome para chegar ao servidor.
         - O `curl` permite chamar um endereço e informar o nome com `-H`.
         - Chame `http://$LAB_NET.10/healthz` com o cabeçalho `Host` da API e veja o corpo da resposta.
-      frase: 'Percebi que o `edge`, consultado direto com o cabeçalho `Host`, responde `{"ok":true}`: o serviço legítimo está no ar.'
+      frase: 'Percebi que o `edge`, consultado direto com o cabeçalho `Host`, responde `{"ok":true,"server":"edge"}`: o serviço legítimo está no ar.'
     - id: g01-i4
       titulo: Testar o HTTPS e a verificação do TLS
       instrucao: Agora vá pelo nome, com HTTPS, e depois peça ao `openssl` o resultado da verificação.
@@ -53,12 +53,12 @@ fases:
         - expected: '01#6'
           comando_esperado: curl -sS https://api.requestlab.test/healthz
         - expected: '01#9'
-          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return" | head -1
       dicas:
         - Olhe a camada de TLS, que é o que o cadeado representa.
         - Compare o `curl` por HTTPS com o código de verificação do `openssl s_client`.
         - Rode o `openssl s_client` com `-CAfile /certs/ca.pem` e procure a linha `Verify return code`.
-      frase: Percebi que o HTTPS respondeu normalmente e que o `s_client` terminou com o código 0, então o TLS aceitou o certificado.
+      frase: 'Percebi que o HTTPS respondeu normalmente e que o `s_client` informou `Verify return code: 0`, então o TLS aceitou o certificado.'
     - id: g01-i5
       titulo: Olhar quem emitiu o certificado e para qual nome
       instrucao: Leia o emissor e os nomes (SAN) do certificado que o servidor apresentou.
@@ -89,11 +89,18 @@ fases:
   corrigir:
     - id: g01-c1
       titulo: Corrigir e conferir
-      instrucao: Corrija o cenário e confira o resultado. O navegador pode guardar o endereço antigo por cerca de 1 minuto.
+      instrucao: Corrija o cenário e confira o resultado.
       comandos:
         - texto: lab fix 1
         - texto: lab check
       frase: Percebi que, depois do `lab fix 1`, o `lab check` saiu com as três linhas `ok` e o nome voltou a apontar para o `edge`.
+    - id: g01-c2
+      titulo: Reiniciar o navegador do laboratório
+      onde: maquina
+      instrucao: O navegador ainda guarda o endereço do `decoy` por até uns 2 minutos, o que atrapalha o login das próximas etapas. Em outro terminal, reinicie o navegador, espere alguns segundos, recarregue [localhost:3000](http://localhost:3000) e abra `https://api.requestlab.test/healthz`. O campo `server` diz quem respondeu.
+      comandos:
+        - texto: docker compose restart browser
+      frase: 'Percebi que, depois de reiniciar o navegador, `https://api.requestlab.test/healthz` mostra `"server":"edge"`, e não `"server":"decoy"`.'
   prevenir:
     - id: g01-v1
       titulo: Como evitar e observar

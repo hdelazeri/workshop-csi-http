@@ -23,9 +23,11 @@ const LOCAL = {
   <h3 id={`${id}-titulo`} class="mt-1">{titulo}</h3>
   <div class="texto">
     <p class="mt-2 text-pretty" set:html={inline(instrucao)} />
-    {texto.map((paragrafo) => <p class="mt-2 text-pretty" set:html={inline(paragrafo)} />)}
   </div>
   {comandos.map((comando) => <Comando comando={comando} />)}
+  <div class="texto">
+    {texto.map((paragrafo) => <p class="mt-2 text-pretty" set:html={inline(paragrafo)} />)}
+  </div>
   {dicas.length > 0 && <Dicas dicas={dicas} />}
   <Confirma id={id} frase={frase} />
 </article>

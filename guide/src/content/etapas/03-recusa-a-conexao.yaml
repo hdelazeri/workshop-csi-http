@@ -38,7 +38,7 @@ fases:
       frase: Percebi que o `s_client` mostrou que o servidor enviou apenas 1 certificado.
     - id: g03-i3
       titulo: Verificar com s_client
-      instrucao: Peça a verificação com a raiz do laboratório e leia os códigos de erro.
+      instrucao: Peça a verificação com a raiz do laboratório e leia os códigos de erro. A linha `Verify return code` pode aparecer repetida, sempre com o mesmo número.
       comandos:
         - expected: '03#3'
           comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "verify error|Verify return"
@@ -46,7 +46,7 @@ fases:
         - Continue no TLS e olhe o resultado da verificação.
         - O `openssl s_client` com `-CAfile` informa um código para cada problema.
         - Procure as linhas `verify error` e `Verify return code` e anote os números.
-      frase: Percebi que o `s_client` terminou com o código 21 e que o erro 20 aparece junto.
+      frase: 'Percebi que o `s_client` informou `Verify return code: 21` e que o erro 20 aparece junto.'
     - id: g03-i4
       titulo: Validar a folha sozinha e com a intermediária
       instrucao: O laboratório guarda os certificados em `/certs`. Valide a folha das duas formas e compare.
@@ -83,5 +83,5 @@ fases:
         - '**Para evitar:** configure o servidor com o arquivo que tem a folha seguida das intermediárias (no Certbot, por exemplo, é o `fullchain.pem`), e não só a folha.'
         - '**Para observar:** teste com um cliente que não guarda intermediárias, como o `curl` ou o `openssl s_client`. Um teste só no navegador pode enganar.'
         - '**Por que o chamado fala em navegador:** navegadores costumam esconder este problema, porque guardam intermediárias já vistas e podem buscar a que falta pelo campo AIA do certificado. Já o `curl`, o Java, o Go e a maioria dos clientes de servidor falham na hora.'
-        - '**E por que aqui o navegador também falha:** o laboratório é offline, o certificado não traz o campo AIA e o navegador não tem a intermediária guardada. Logo depois de uma visita ao site saudável, ele ainda pode abrir a API uma vez, porque acabou de ver a intermediária.'
+        - '**E por que aqui o navegador também falha:** o laboratório é offline, o certificado não traz o campo AIA e o navegador não tem a intermediária guardada. Se o navegador ainda tiver a intermediária de uma visita anterior ao site saudável, ele pode abrir a API mesmo assim.'
       frase: Entendi que o servidor deve enviar a folha e as intermediárias, e que o `openssl s_client -showcerts` é como conferir isso.

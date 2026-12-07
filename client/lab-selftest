@@ -22,9 +22,9 @@ echo "cenário 1: registro sequestrado"; lab break 1 >/dev/null
 t "resolver devolve o decoy"         "$(dig @"$RES" +short api.requestlab.test)"  "$DECOY_IP"
 t "autoritativo confirma o decoy"    "$(dig @"$AUTH" +short api.requestlab.test)" "$DECOY_IP"
 t "http responde 200 com outro conteúdo" "$(curl -s -w ' [%{http_code}]' http://api.requestlab.test/)" "quem pensa"
-t "serviço legítimo segue no ar"     "$(curl -s -H 'Host: api.requestlab.test' http://$EDGE_IP/healthz)" '"ok":true'
+t "serviço legítimo segue no ar"     "$(curl -s -H 'Host: api.requestlab.test' http://$EDGE_IP/healthz)" '"server":"edge"'
 t "https do impostor tem certificado válido e responde 200" "$(curl -sS -w ' [%{http_code}]' https://api.requestlab.test/ 2>&1)" "quem pensa"
-t "impostor imita o /healthz (mesmo JSON)" "$(curl -sS https://api.requestlab.test/healthz 2>&1)" '{"ok":true}'
+t "impostor imita o /healthz, mas se identifica" "$(curl -sS https://api.requestlab.test/healthz 2>&1)" '{"ok":true,"server":"decoy"}'
 t "impostor imita o /login (302 para o front)" "$(curl -sS -i https://api.requestlab.test/login 2>&1 | tr -d '\r' | grep -iE '^(HTTP|location)')" "https://app.frontlab.test/"
 t "impostor devolve JSON diferente em /api/data" "$(curl -sS -i -X POST https://api.requestlab.test/api/data 2>&1 | tr -d '\r' | grep -iE '^(HTTP|content-type|\{)')" '"scenario":"decoy"'
 t "impostor responde o preflight com CORS" "$(curl -sS -i -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST' 2>&1 | tr -d '\r' | tr 'A-Z' 'a-z')" "access-control-allow-origin: https://app.frontlab.test"
@@ -46,6 +46,7 @@ lab fix 2 >/dev/null; t "fix 2 limpa o cache" "$(dig @"$RES" +short api.requestl
 echo "cenário 3: cadeia incompleta"; lab break 3 >/dev/null
 t "curl: issuer local"               "$(curl -sS https://api.requestlab.test/healthz 2>&1)" "unable to get local issuer certificate"
 t "servidor envia 1 certificado"     "$(certs_sent)" "1"
+t "fix com o número errado não altera nada" "$(lab fix 6 2>&1; lab status -v)" $'ativo: 3\ndns.zone=ok  tls.mode=chain'
 t "s_client: código 21"              "$(sc -CAfile "$CA")" "Verify return code: 21"
 t "verify da folha sozinha: erro 20" "$(openssl verify -CAfile "$CA" $CERTS/leaf.pem 2>&1)" "error 20"
 t "verify com a intermediária: OK"   "$(openssl verify -CAfile "$CA" -untrusted $CERTS/int.pem $CERTS/leaf.pem 2>&1)" "leaf.pem: OK"

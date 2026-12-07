@@ -25,7 +25,7 @@ fases:
     - id: g06-i2
       titulo: Olhar o Console e a aba Network
       onde: navegador
-      instrucao: Com o DevTools aberto, clique de novo no botão. Leia a mensagem no Console e veja na aba Network as duas linhas `data`, com o `Type` e o `Status` de cada uma. A linha do tipo `preflight` é o `OPTIONS` que o navegador envia antes.
+      instrucao: Com o DevTools aberto, clique de novo no botão. Leia a mensagem no Console e veja na aba Network as duas linhas `data` que cada clique gera, com o `Type` e o `Status` de cada uma. A linha do tipo `preflight` é o `OPTIONS` que o navegador envia antes.
       dicas:
         - O erro que a página mostra é genérico, e o navegador guarda o motivo em outro lugar.
         - Use as abas `Console` e `Network` do DevTools.

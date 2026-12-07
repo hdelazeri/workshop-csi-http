@@ -12,6 +12,6 @@ Access-Control-Allow-Credentials: true
 (saída: 0)
 
 $ curl -s -X POST https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Content-Type: application/json' -H 'Cookie: session=s3cr3t' -d '{}'
-{"ok":true,"scenario":"samesite-strict","at":"2026-11-12T01:21:13.287Z"}
+{"ok":true,"scenario":"samesite-strict","at":"2026-12-07T11:36:22.093Z"}
 (saída: 0)
 

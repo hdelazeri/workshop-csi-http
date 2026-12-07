@@ -8,8 +8,8 @@ how to fix it, please visit the webpage mentioned above.
 (saída: 60)
 
 $ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test </dev/null 2>/dev/null | openssl x509 -noout -dates
-notBefore=Oct  8 00:29:55 2025 GMT
-notAfter=Nov  7 00:29:55 2025 GMT
+notBefore=Nov  2 11:35:37 2025 GMT
+notAfter=Dec  2 11:35:37 2025 GMT
 (saída: 0)
 
 $ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "verify error|Verify return"
@@ -22,6 +22,6 @@ Certificate will expire
 (saída: 1)
 
 $ curl -sk https://api.requestlab.test/healthz
-{"ok":true}
+{"ok":true,"server":"edge"}
 (saída: 0)
 

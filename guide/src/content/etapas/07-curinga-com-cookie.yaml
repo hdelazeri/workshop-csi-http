@@ -41,7 +41,7 @@ fases:
         - Olhe os cabeçalhos que a API devolve ao preflight.
         - Reproduza o `OPTIONS` com o `curl` e a origem do front.
         - Procure `Access-Control-Allow-Origin` e `Access-Control-Allow-Credentials`.
-      frase: Percebi que o preflight passou (204), mas `Access-Control-Allow-Origin` é `*` e não há `Access-Control-Allow-Credentials`.
+      frase: Percebi que o servidor respondeu 204 ao preflight, mas `Access-Control-Allow-Origin` é `*` e não há `Access-Control-Allow-Credentials`.
   diagnostico:
     - id: g07-d1
       titulo: Qual é a causa?

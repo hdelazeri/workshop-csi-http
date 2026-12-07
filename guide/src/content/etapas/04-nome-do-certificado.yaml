@@ -43,7 +43,7 @@ fases:
         - Veja o que a verificação do `openssl` considera por padrão.
         - Use o `openssl s_client` com `-CAfile` e procure o código de retorno.
         - Rode o comando e compare o `Verify return code` com o resultado do `curl`.
-      frase: Percebi que o `s_client` sem `-verify_hostname` terminou com o código 0, mesmo com o nome errado.
+      frase: 'Percebi que o `s_client` sem `-verify_hostname` informou `Verify return code: 0`, mesmo com o nome errado.'
     - id: g04-i4
       titulo: Verificar pedindo a checagem de nome
       instrucao: Repita a verificação dizendo qual nome você espera.
@@ -54,7 +54,7 @@ fases:
         - Falta dizer ao `openssl` qual nome o certificado precisa ter.
         - O `s_client` tem uma opção para verificar o hostname.
         - Acrescente `-verify_hostname api.requestlab.test` e compare o código com o anterior.
-      frase: Percebi que, com `-verify_hostname`, o `s_client` terminou com o código 62, `hostname mismatch`.
+      frase: 'Percebi que, com `-verify_hostname`, o `s_client` informou `Verify return code: 62`, `hostname mismatch`.'
   diagnostico:
     - id: g04-d1
       titulo: Qual é a causa?
@@ -67,7 +67,7 @@ fases:
       comandos:
         - texto: lab fix 4
         - texto: curl -sS https://api.requestlab.test/healthz
-      frase: 'Percebi que, depois do `lab fix 4`, o `curl` voltou a responder `{"ok":true}`.'
+      frase: 'Percebi que, depois do `lab fix 4`, o `curl` voltou a responder `{"ok":true,"server":"edge"}`.'
   prevenir:
     - id: g04-v1
       titulo: Como evitar e observar

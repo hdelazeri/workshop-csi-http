@@ -60,7 +60,7 @@ fases:
       frase: Percebi que o `dig` sem `@` também usa o resolvedor do laboratório e mostra a mesma resposta antiga.
     - id: g02-i5
       titulo: Esperar e perguntar de novo
-      instrucao: Espere cerca de 30 segundos, sem rodar nenhum `lab`, e pergunte outra vez ao resolvedor.
+      instrucao: Espere cerca de 30 segundos, sem rodar nenhum `lab`, e pergunte outra vez ao resolvedor. O `lab status` continua mostrando o cenário 2, porque só o `lab fix 2` ou o `lab reset` limpam esse indicador.
       comandos:
         - texto: dig @$LAB_NET.5 +short api.requestlab.test
       dicas:

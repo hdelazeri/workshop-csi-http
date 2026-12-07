@@ -17,7 +17,7 @@ http {
   ssl_session_tickets off;
   ssl_session_cache off;
 
-  # Sem SNI (ou com um nome desconhecido): certificado default.invalid. Bônus de SNI.
+  # Sem SNI (ou com um nome desconhecido): certificado default.invalid (conferido pelo lab-selftest).
   server {
     listen 443 ssl default_server;
     listen 80 default_server;
@@ -34,6 +34,8 @@ http {
     listen 80;
     server_name api.requestlab.test;
     include /run/lab/api-cert.conf;
+    # sem isto, o 404 do ícone polui o Console durante a investigação
+    location = /favicon.ico { return 204; }
     location / {
       proxy_pass http://@APP_IP@:3000;
       proxy_set_header Host $host;
@@ -51,5 +53,7 @@ http {
     ssl_certificate_key /certs/leaf-key.pem;
     root /opt/lab/edge/front;
     index index.html;
+    # sem isto, o 404 do ícone polui o Console durante a investigação
+    location = /favicon.ico { return 204; }
   }
 }

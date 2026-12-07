@@ -74,8 +74,8 @@ const ids = atividadesDe(etapa).map((a) => a.id);
       </a>
     </p>
     <ProximaEtapa
-      href={proxima ? urlDaEtapa(proxima) : caminho()}
-      rotulo={proxima ? 'Próxima etapa' : 'Voltar ao início'}
+      href={proxima && urlDaEtapa(proxima)}
+      rotulo="Próxima etapa"
       total={ids.length}
     />
   </div>

@@ -92,6 +92,14 @@ cmd_break() {
 }
 
 cmd_fix() {
+  local a
+  a=$(cat "$STATE/lab.active" 2>/dev/null || true)
+
+  if [ -n "$a" ] && [ "$a" != "$1" ]; then
+    echo "o cenário ativo é o $a, não o $1: nada foi alterado. Use: lab fix $a" >&2
+    exit 1
+  fi
+
   case "$1" in
     1|2) set_key dns.zone ok dns-auth; flush_resolver ;;
     3|4|5) set_key tls.mode ok edge ;;

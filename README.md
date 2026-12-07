@@ -50,17 +50,17 @@ Dentro do terminal do laboratório:
 | `lab check` | confere DNS, TLS e HTTP |
 | `lab status` | mostra o cenário ativo (`-v` mostra o estado de cada camada, o que entrega a resposta) |
 | `lab break N` | ativa o cenário `N` (1 a 8) e mostra o chamado |
-| `lab fix N` | corrige o cenário `N` |
+| `lab fix N` | corrige o cenário `N` (recusa se outro estiver ativo) |
 | `lab reset` | volta tudo ao estado saudável |
 
 O cenário 2 se corrige sozinho em cerca de 30 segundos: rode `lab break 2` imediatamente antes de investigar.
 
 ## Instalação offline
 
-Para usar sem baixar as imagens, você precisa da pasta do repositório e do arquivo `requestlab-<arch>.tar.gz` (por exemplo, no pendrive do workshop). Use `amd64` para processadores Intel ou AMD e `arm64` para Apple Silicon e outros ARM.
+Para usar sem baixar as imagens, você precisa da pasta do repositório e do arquivo `requestlab-<arch>.tar.gz` (por exemplo, no pendrive do workshop). Use `amd64` para processadores Intel ou AMD e `arm64` para Apple Silicon e outros ARM. O exemplo é para `arm64`:
 
 ```bash
-docker load -i requestlab-<arch>.tar.gz
+docker load -i requestlab-arm64.tar.gz
 docker compose up -d --no-build
 ```
 
@@ -72,7 +72,7 @@ Percorre os cenários e confere o comportamento do laboratório:
 docker compose exec client lab-selftest
 ```
 
-A última linha esperada é `resultado: 47 ok, 0 falhas`.
+A última linha esperada é `resultado: 48 ok, 0 falhas`.
 
 ## Como derrubar
 
@@ -95,6 +95,8 @@ docker compose down -v --rmi all
 ```
 LAB_NET=172.29.0
 ```
+
+Os exemplos do guia usam o prefixo padrão, `172.28.0`.
 
 **Você já tinha subido o laboratório antes.** Os certificados antigos continuam no volume. Recomece do zero com `docker compose down -v` e suba de novo.
 

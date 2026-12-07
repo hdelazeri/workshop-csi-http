@@ -1,21 +1,28 @@
 ---
 interface Props {
-  href: string;
-  rotulo: string;
+  /** sem destino na última etapa: o encerramento derruba o próprio guia */
+  href?: string;
+  rotulo?: string;
   total: number;
 }
 
 const { href, rotulo, total } = Astro.props;
 ---
 
-<div data-proxima class="text-right">
-  <button type="button" data-proxima-bloqueada disabled class="border-border text-muted-foreground rounded-md border px-3 py-1.5 font-mono text-sm opacity-60">
-    {rotulo}
-  </button>
-  <a data-proxima-link href={href} hidden class="botao botao-destaque">
-    {rotulo} →
-  </a>
+<div data-proxima data-final={href ? undefined : ''} class="text-right">
+  {
+    href && (
+      <>
+        <button type="button" data-proxima-bloqueada disabled class="border-border text-muted-foreground rounded-md border px-3 py-1.5 font-mono text-sm opacity-60">
+          {rotulo}
+        </button>
+        <a data-proxima-link href={href} hidden class="botao botao-destaque">
+          {rotulo} →
+        </a>
+      </>
+    )
+  }
   <p data-proxima-motivo class="text-muted-foreground mt-2 font-mono text-xs" aria-live="polite">
-    Faltam {total} confirmações para continuar
+    Faltam {total} confirmações para {href ? 'continuar' : 'concluir'}
   </p>
 </div>

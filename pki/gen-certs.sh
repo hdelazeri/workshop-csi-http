@@ -60,7 +60,7 @@ openssl ca -batch -notext -config ca-db/ca.cnf -cert int.pem -keyfile int-key.pe
   -in leaf.csr -extfile leaf.ext -startdate "$start" -enddate "$end" -out expired.pem 2>/dev/null
 cat expired.pem int.pem > expired-fullchain.pem
 
-# certificado "default" (servidor sem SNI casando): usado no bônus de SNI
+# certificado "default" (servidor sem SNI casando): conferido pelo lab-selftest
 openssl req -x509 -new -nodes -newkey rsa:2048 -days 825 -subj "/CN=default.invalid" \
   -keyout default-key.pem -out default.pem 2>/dev/null
 

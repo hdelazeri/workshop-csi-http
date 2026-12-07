@@ -43,8 +43,8 @@ atividades:
   - id: g00-6
     titulo: Abrir o navegador do laboratório
     onde: navegador
-    instrucao: Na sua máquina, abra [localhost:3000](http://localhost:3000). Esse é um Chromium que roda dentro do laboratório, já com o front em `https://app.frontlab.test`.
-    frase: Percebi que o navegador do laboratório abriu o front `app.frontlab.test` com cadeado e sem aviso de certificado.
+    instrucao: 'Na sua máquina, abra [localhost:3000](http://localhost:3000). Esse é um Chromium que roda dentro do laboratório, já com o front em `https://app.frontlab.test`. Para ver o cadeado, clique no ícone à esquerda do endereço: o menu mostra `Connection is secure`.'
+    frase: Percebi que o navegador do laboratório abriu o front `app.frontlab.test` com `Connection is secure` e sem aviso de certificado.
   - id: g00-7
     titulo: Abrir uma dica
     instrucao: 'Quando travar numa investigação, abra uma dica por vez. Experimente agora com esta pergunta: para qual endereço aponta o nome `app.frontlab.test`? Abrir a dica 1 basta.'
@@ -60,10 +60,10 @@ problemas:
       - 'Para trocar a porta do guia, escreva `GUIA_PORT=8090` no arquivo `.env` da pasta do repositório. O progresso é guardado por endereço: ao mudar a porta, ele começa do zero.'
   - titulo: A rede do laboratório conflita com outra (VPN, por exemplo)
     texto:
-      - Rode `docker compose down`, escreva `LAB_NET=172.29.0` (só os três primeiros números) no arquivo `.env` da pasta do repositório e suba de novo com `docker compose up -d --no-build`.
+      - 'Rode `docker compose down`, escreva `LAB_NET=172.29.0` (só os três primeiros números) no arquivo `.env` da pasta do repositório e suba de novo com `docker compose up -d --no-build`. As saídas de exemplo do guia usam o prefixo padrão, `172.28.0`: com outro, o começo dos endereços muda.'
   - titulo: Você já tinha subido o laboratório antes
     texto:
       - Os certificados antigos continuam no volume. Recomece do zero com `docker compose down -v` e suba de novo.
   - titulo: Instalação offline, com o pendrive
     texto:
-      - Rode `docker load -i requestlab-<arch>.tar.gz` e depois `docker compose up -d --no-build`. Use `amd64` para Intel ou AMD e `arm64` para Apple Silicon e outros ARM.
+      - Em Apple Silicon e outros ARM, rode `docker load -i requestlab-arm64.tar.gz`. Em Intel ou AMD, `docker load -i requestlab-amd64.tar.gz`. Depois, `docker compose up -d --no-build`.

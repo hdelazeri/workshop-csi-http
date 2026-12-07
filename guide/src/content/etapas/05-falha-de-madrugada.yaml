@@ -43,7 +43,7 @@ fases:
         - Continue no TLS e veja se há outros problemas além do primeiro.
         - O `openssl s_client` com `-CAfile` informa os códigos de erro.
         - Procure `verify error` e `Verify return code` e veja quantos erros diferentes aparecem.
-      frase: Percebi que o `s_client` terminou com o código 10.
+      frase: 'Percebi que o `s_client` informou `Verify return code: 10`.'
     - id: g05-i4
       titulo: Perguntar se o certificado vence
       instrucao: 'O `-checkend 0` pergunta se o certificado vence nos próximos 0 segundos. Rode o primeiro comando e, logo em seguida, o `echo $?` para ver o código de saída.'
