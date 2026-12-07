@@ -11,8 +11,8 @@ const { dicas } = Astro.props;
 <div class="my-3 space-y-1">
   {
     dicas.map((dica, i) => (
-      <details class="border-borda rounded border px-3 py-1">
-        <summary>Dica {i + 1}</summary>
+      <details class="border-border texto rounded-lg border px-3 py-1.5">
+        <summary class="link-discreto">Dica {i + 1}</summary>
         <p class="py-2" set:html={inline(dica)} />
       </details>
     ))

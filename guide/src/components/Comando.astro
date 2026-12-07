@@ -18,9 +18,9 @@ const texto = bloco ? bloco.comando : 'texto' in comando ? comando.texto : '';
 ---
 
 <div class="my-3">
-  <div class="bg-superficie-2 border-borda flex items-start gap-2 rounded border p-3">
-    <pre class="min-w-0 flex-1 overflow-x-auto"><code data-comando>{texto}</code></pre>
-    <button type="button" data-copiar class="border-borda bg-superficie shrink-0 cursor-pointer rounded border px-3 py-1 text-sm font-bold">
+  <div class="bg-surface border-border flex items-start gap-2 rounded-lg border p-3">
+    <pre class="min-w-0 flex-1 overflow-x-auto py-1 text-sm"><code data-comando>{texto}</code></pre>
+    <button type="button" data-copiar class="botao bg-background shrink-0 text-xs">
       <span data-copiar-rotulo aria-live="polite">Copiar</span>
     </button>
   </div>

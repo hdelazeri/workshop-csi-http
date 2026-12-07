@@ -1,0 +1,40 @@
+---
+// Roda no <head>, antes de pintar a página. Mesmo comportamento do site: sistema, claro, escuro.
+---
+
+<script is:inline>
+  (() => {
+    const CHAVE = 'theme';
+    const NOMES = { system: 'sistema', light: 'claro', dark: 'escuro' };
+    const escuro = matchMedia('(prefers-color-scheme: dark)');
+    let atual = 'system';
+    try {
+      const salvo = localStorage.getItem(CHAVE);
+      if (salvo === 'light' || salvo === 'dark') atual = salvo;
+    } catch {}
+
+    const aplicar = () => {
+      const raiz = document.documentElement;
+      const ligado = atual === 'dark' || (atual === 'system' && escuro.matches);
+      raiz.classList.toggle('dark', ligado);
+      raiz.style.colorScheme = ligado ? 'dark' : 'light';
+      raiz.dataset.theme = atual;
+      const botao = document.querySelector('[data-tema]');
+      botao?.setAttribute('aria-label', `Tema: ${NOMES[atual]}`);
+      botao?.setAttribute('title', `Tema: ${NOMES[atual]}`);
+    };
+
+    aplicar();
+    escuro.addEventListener('change', aplicar);
+    document.addEventListener('DOMContentLoaded', aplicar);
+    document.addEventListener('click', (evento) => {
+      if (!evento.target.closest('[data-tema]')) return;
+      const ordem = Object.keys(NOMES);
+      atual = ordem[(ordem.indexOf(atual) + 1) % ordem.length];
+      try {
+        localStorage.setItem(CHAVE, atual);
+      } catch {}
+      aplicar();
+    });
+  })();
+</script>

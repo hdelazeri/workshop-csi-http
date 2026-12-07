@@ -1,0 +1,45 @@
+---
+import { caminho } from '../lib/etapas';
+import Icone from './Icone.astro';
+
+interface Props {
+  pagina: 'inicio' | 'cola' | 'etapa';
+}
+
+const { pagina } = Astro.props;
+const icone =
+  'border-border text-muted-foreground hover:text-accent hover:border-accent inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border transition-colors';
+const LINKS = [
+  { href: 'https://hdelazeri.dev', rotulo: 'hdelazeri.dev', nome: 'web' },
+  { href: 'https://github.com/hdelazeri', rotulo: 'GitHub', nome: 'github' },
+  { href: 'https://linkedin.com/in/hdelazeri', rotulo: 'LinkedIn', nome: 'linkedin' },
+] as const;
+const item = 'hover:text-accent aria-[current=page]:text-accent transition-colors';
+---
+
+<header class="border-border bg-background/80 sticky top-0 z-20 border-b backdrop-blur-md">
+  <nav
+    aria-label="Principal"
+    class="container mx-auto grid grid-cols-2 grid-rows-[auto_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:grid-rows-1"
+  >
+    <a href={caminho()} class="min-w-0 justify-self-start truncate font-mono font-bold">CSI: HTTP</a>
+    <div class="text-muted-foreground col-span-2 row-start-2 flex justify-center gap-4 font-mono text-sm sm:col-span-1 sm:col-start-2 sm:row-start-1">
+      <a href={caminho()} aria-current={pagina === 'inicio' ? 'page' : undefined} class={item}>Início</a>
+      <a href={caminho('cola/')} aria-current={pagina === 'cola' ? 'page' : undefined} class={item}>Cola</a>
+    </div>
+    <div class="col-start-2 row-start-1 flex items-center gap-2 justify-self-end sm:col-start-3">
+      {
+        LINKS.map((link) => (
+          <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.rotulo} title={link.rotulo} class={icone}>
+            <Icone nome={link.nome} />
+          </a>
+        ))
+      }
+      <button type="button" data-tema aria-label="Tema: sistema" title="Tema: sistema" class={icone}>
+        <span data-theme-icon="system"><Icone nome="monitor" /></span>
+        <span data-theme-icon="light"><Icone nome="weather-sunny" /></span>
+        <span data-theme-icon="dark"><Icone nome="weather-night" /></span>
+      </button>
+    </div>
+  </nav>
+</header>

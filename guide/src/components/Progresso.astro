@@ -9,8 +9,8 @@ const { escopo, ids, rotulo } = Astro.props;
 ---
 
 <div data-progresso={escopo} data-ids={ids.join(' ')}>
-  <p class="text-sm" aria-live="polite">
+  <p class="text-muted-foreground mb-1.5 font-mono text-xs" aria-live="polite">
     {rotulo}: <span data-contador>0 de {ids.length} confirmações</span>
   </p>
-  <progress class="accent-sucesso h-2 w-full" max={ids.length} value="0" aria-label={`Progresso: ${rotulo}`}></progress>
+  <progress max={ids.length} value="0" aria-label={`Progresso: ${rotulo}`}></progress>
 </div>

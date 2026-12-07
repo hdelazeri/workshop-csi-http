@@ -2,13 +2,15 @@
 import type { DadosAtividade } from '../lib/esquema';
 import type { Fase } from '../lib/frases';
 import Atividade from './Atividade.astro';
+import TituloSecao from './TituloSecao.astro';
 
 interface Props {
   fase: Fase;
+  indice: number;
   atividades: DadosAtividade[];
 }
 
-const { fase, atividades } = Astro.props;
+const { fase, indice, atividades } = Astro.props;
 const TITULOS: Record<Fase, string> = {
   preparar: 'Preparar',
   investigar: 'Investigar',
@@ -20,9 +22,9 @@ const TITULOS: Record<Fase, string> = {
 const fechada = fase !== 'preparar' && fase !== 'investigar';
 ---
 
-<section data-fase={fase} class="mt-10">
-  <h2>{TITULOS[fase]}</h2>
-  <p data-cadeado hidden={!fechada} class="text-bloqueado border-borda mt-2 rounded border border-dashed p-3">
+<section data-fase={fase} class="mt-12">
+  <TituloSecao indice={indice} titulo={TITULOS[fase]} />
+  <p data-cadeado hidden={!fechada} class="text-muted-foreground border-border rounded-lg border border-dashed p-4 font-mono text-sm">
     <span aria-hidden="true">🔒</span> Abre quando você terminar a fase anterior
   </p>
   <div data-fase-conteudo hidden={fechada}>

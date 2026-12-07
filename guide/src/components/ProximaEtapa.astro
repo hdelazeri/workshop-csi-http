@@ -9,13 +9,13 @@ const { href, rotulo, total } = Astro.props;
 ---
 
 <div data-proxima class="text-right">
-  <button type="button" data-proxima-bloqueada disabled class="border-borda text-bloqueado rounded border px-4 py-2 font-bold">
+  <button type="button" data-proxima-bloqueada disabled class="border-border text-muted-foreground rounded-md border px-3 py-1.5 font-mono text-sm opacity-60">
     {rotulo}
   </button>
-  <a data-proxima-link href={href} hidden class="bg-destaque text-sobre-destaque inline-block rounded px-4 py-2 font-bold no-underline">
+  <a data-proxima-link href={href} hidden class="botao botao-destaque">
     {rotulo} →
   </a>
-  <p data-proxima-motivo class="text-texto-suave mt-1 text-sm" aria-live="polite">
+  <p data-proxima-motivo class="text-muted-foreground mt-2 font-mono text-xs" aria-live="polite">
     Faltam {total} confirmações para continuar
   </p>
 </div>

@@ -1,91 +1,140 @@
 @import 'tailwindcss';
 
-/* tokens: o valor de cada cor muda com o esquema do sistema */
+/* Mesmo visual de hdelazeri.dev (src/styles/global.css do site). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  color-scheme: light dark;
-  --superficie: #ffffff;
-  --superficie-2: #f1f4f8;
-  --borda: #c3ccd8;
-  --texto: #111827;
-  --texto-suave: #43505f;
-  --destaque: #0b57d0;
-  --sobre-destaque: #ffffff;
-  --sucesso: #146c2e;
-  --alerta: #8a4b00;
-  --alerta-fundo: #fff2d9;
-  --bloqueado: #5f6a78;
+  /* One Light */
+  --background: #fafafa;
+  --foreground: #383a42;
+  --surface: #f0f0f0;
+  --surface-2: #e5e5e6;
+  --border: #d7d7d8;
+  --muted: #a0a1a7;
+  --muted-foreground: #696c77;
+  --orange: #c18401;
+  --green: #50a14f;
+  --cyan: #0184bc;
+  --blue: #4078f2;
+  --purple: #a626a4;
+  --altura-cabecalho: 5.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (min-width: 40rem) {
   :root {
-    --superficie: #0f141b;
-    --superficie-2: #19212b;
-    --borda: #3a4655;
-    --texto: #f1f5f9;
-    --texto-suave: #c4cfdc;
-    --destaque: #8ab4f8;
-    --sobre-destaque: #07142b;
-    --sucesso: #7ddc8f;
-    --alerta: #ffd08a;
-    --alerta-fundo: #33260f;
-    --bloqueado: #98a3b1;
+    --altura-cabecalho: 3.5rem;
   }
 }
 
+.dark {
+  /* One Dark */
+  --background: #282c34;
+  --foreground: #abb2bf;
+  --surface: #21252b;
+  --surface-2: #2c313a;
+  --border: #3e4451;
+  --muted: #5c6370;
+  --muted-foreground: #828997;
+  --orange: #d19a66;
+  --green: #98c379;
+  --cyan: #56b6c2;
+  --blue: #61afef;
+  --purple: #c678dd;
+}
+
 @theme inline {
-  --color-superficie: var(--superficie);
-  --color-superficie-2: var(--superficie-2);
-  --color-borda: var(--borda);
-  --color-texto: var(--texto);
-  --color-texto-suave: var(--texto-suave);
-  --color-destaque: var(--destaque);
-  --color-sobre-destaque: var(--sobre-destaque);
-  --color-sucesso: var(--sucesso);
-  --color-alerta: var(--alerta);
-  --color-alerta-fundo: var(--alerta-fundo);
-  --color-bloqueado: var(--bloqueado);
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-orange: var(--orange);
+  --color-green: var(--green);
+  --color-cyan: var(--cyan);
+  --color-accent: var(--blue);
+  --color-purple: var(--purple);
 }
 
 @layer base {
   /* 1rem = 18px: legível em projetor */
   html {
     font-size: 112.5%;
+    scroll-padding-top: calc(var(--altura-cabecalho) + 5rem);
   }
   body {
-    @apply bg-superficie text-texto font-sans leading-relaxed;
+    @apply bg-background text-foreground font-sans leading-relaxed;
   }
   h1 {
-    @apply text-3xl font-bold leading-tight;
+    @apply text-3xl font-bold tracking-tight sm:text-4xl;
   }
   h2 {
-    @apply text-2xl font-bold;
+    @apply text-lg font-semibold tracking-tight;
   }
   h3 {
-    @apply text-lg font-bold;
-  }
-  a {
-    @apply text-destaque underline underline-offset-2;
+    @apply text-base font-semibold tracking-tight;
   }
   code {
-    @apply bg-superficie-2 rounded px-1 font-mono text-[0.92em];
+    @apply text-purple bg-surface rounded px-1 font-mono text-[0.9em] font-medium;
     overflow-wrap: anywhere;
   }
   pre code {
-    @apply bg-transparent p-0;
+    @apply text-foreground bg-transparent p-0 font-normal;
     overflow-wrap: normal;
   }
   summary {
     @apply cursor-pointer;
   }
+  progress {
+    @apply bg-border block h-1 w-full appearance-none overflow-hidden rounded-full border-0;
+  }
+  progress::-webkit-progress-bar {
+    @apply bg-border;
+  }
+  progress::-webkit-progress-value {
+    @apply bg-accent;
+  }
+  progress::-moz-progress-bar {
+    @apply bg-accent;
+  }
   :focus-visible {
-    outline: 3px solid var(--destaque);
+    outline: 3px solid var(--blue);
     outline-offset: 2px;
   }
   [hidden] {
     display: none !important;
   }
+}
+
+@layer components {
+  /* links dentro de texto corrido */
+  .texto a {
+    @apply text-accent hover:text-cyan underline underline-offset-2;
+    text-decoration-color: color-mix(in oklab, var(--blue) 40%, transparent);
+  }
+  .rotulo {
+    @apply text-accent font-mono text-xs tracking-wider uppercase;
+  }
+  .botao {
+    @apply border-border text-muted-foreground hover:text-accent hover:border-accent inline-block cursor-pointer rounded-md border px-3 py-1.5 font-mono text-sm transition-colors;
+  }
+  .botao-destaque {
+    @apply border-accent text-accent hover:bg-surface;
+  }
+  .link-discreto {
+    @apply text-muted-foreground hover:text-accent font-mono text-sm transition-colors;
+  }
+}
+
+[data-theme-icon] {
+  display: none;
+}
+
+html[data-theme='system'] [data-theme-icon='system'],
+html[data-theme='light'] [data-theme-icon='light'],
+html[data-theme='dark'] [data-theme-icon='dark'] {
+  display: inline-flex;
 }
 
 /* esconde a etapa até o bloqueio ser conferido */
