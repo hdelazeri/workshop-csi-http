@@ -1,0 +1,28 @@
+---
+import { arquivosExpected } from '../lib/arquivos-expected';
+import { buscarBloco } from '../lib/expected';
+import type { DadosAtividade } from '../lib/esquema';
+import Saida from './Saida.astro';
+
+interface Props {
+  comando: DadosAtividade['comandos'][number];
+}
+
+const { comando } = Astro.props;
+// conferido de novo a cada build: o cache da coleção não percebe mudança em expected/
+const bloco =
+  'expected' in comando
+    ? buscarBloco(arquivosExpected, comando.expected, comando.comando_esperado)
+    : undefined;
+const texto = bloco ? bloco.comando : 'texto' in comando ? comando.texto : '';
+---
+
+<div class="my-3">
+  <div class="bg-superficie-2 border-borda flex items-start gap-2 rounded border p-3">
+    <pre class="min-w-0 flex-1 overflow-x-auto"><code data-comando>{texto}</code></pre>
+    <button type="button" data-copiar class="border-borda bg-superficie shrink-0 cursor-pointer rounded border px-3 py-1 text-sm font-bold">
+      <span data-copiar-rotulo aria-live="polite">Copiar</span>
+    </button>
+  </div>
+  {bloco && <Saida saida={bloco.saida} codigo={bloco.codigo} />}
+</div>

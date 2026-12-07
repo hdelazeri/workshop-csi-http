@@ -1,0 +1,109 @@
+n: 1
+slug: outra-coisa
+titulo: O site abre, mas mostra outra coisa
+chamado: o site abre, mas mostra outra coisa
+intro:
+  - 'Para consultar: o resolvedor é `$LAB_NET.5`, o servidor autoritativo é `$LAB_NET.6` e o `edge`, que publica a API legítima, é `$LAB_NET.10`. A variável `LAB_NET` já existe no terminal do laboratório.'
+fases:
+  preparar:
+    - id: g01-p1
+      titulo: Ativar o cenário
+      instrucao: Rode o comando e leia o chamado.
+      comandos:
+        - texto: lab break 1
+      frase: Percebi que o `lab` imprimiu o chamado e informou que o cenário 1 está ativo.
+  investigar:
+    - id: g01-i1
+      titulo: Abrir a API no navegador
+      onde: navegador
+      instrucao: Digite `https://api.requestlab.test/` na barra de endereço. Olhe o cadeado e o conteúdo.
+      dicas:
+        - Comece pelo que um usuário veria, antes de olhar qualquer protocolo.
+        - Use a barra de endereço do navegador do laboratório e o ícone ao lado do endereço.
+        - Abra `https://api.requestlab.test/` e compare o que aparece com o que você esperaria de uma API.
+      frase: Percebi que `https://api.requestlab.test/` abriu com cadeado e sem aviso, mas o conteúdo não parece ser o da API.
+    - id: g01-i2
+      titulo: Perguntar ao resolvedor e ao autoritativo
+      instrucao: Faça a mesma pergunta aos dois servidores de DNS e compare com o endereço do `edge`.
+      comandos:
+        - expected: '01#1'
+          comando_esperado: dig @$LAB_NET.5 api.requestlab.test +short
+        - expected: '01#2'
+          comando_esperado: dig @$LAB_NET.6 api.requestlab.test +short
+      dicas:
+        - Olhe a camada de DNS, ou seja, para onde o nome aponta.
+        - O `dig` com `@` pergunta a um servidor específico.
+        - Rode `dig @$LAB_NET.5 api.requestlab.test +short`, repita com `.6` e veja o final de cada endereço.
+      frase: Percebi que o resolvedor e o servidor autoritativo devolveram o mesmo endereço, e que ele não é o do `edge`.
+    - id: g01-i3
+      titulo: Falar direto com o serviço legítimo
+      instrucao: Pule o DNS e chame o `edge` pelo endereço, informando o nome no cabeçalho `Host`.
+      comandos:
+        - expected: '01#4'
+          comando_esperado: "curl -s -H 'Host: api.requestlab.test' http://$LAB_NET.10/healthz"
+      dicas:
+        - Olhe a camada de HTTP, mas sem depender do nome para chegar ao servidor.
+        - O `curl` permite chamar um endereço e informar o nome com `-H`.
+        - Chame `http://$LAB_NET.10/healthz` com o cabeçalho `Host` da API e veja o corpo da resposta.
+      frase: 'Percebi que o `edge`, consultado direto com o cabeçalho `Host`, responde `{"ok":true}`: o serviço legítimo está no ar.'
+    - id: g01-i4
+      titulo: Testar o HTTPS e a verificação do TLS
+      instrucao: Agora vá pelo nome, com HTTPS, e depois peça ao `openssl` o resultado da verificação.
+      comandos:
+        - expected: '01#6'
+          comando_esperado: curl -sS https://api.requestlab.test/healthz
+        - expected: '01#9'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
+      dicas:
+        - Olhe a camada de TLS, que é o que o cadeado representa.
+        - Compare o `curl` por HTTPS com o código de verificação do `openssl s_client`.
+        - Rode o `openssl s_client` com `-CAfile /certs/ca.pem` e procure a linha `Verify return code`.
+      frase: Percebi que o HTTPS respondeu normalmente e que o `s_client` terminou com o código 0, então o TLS aceitou o certificado.
+    - id: g01-i5
+      titulo: Olhar quem emitiu o certificado e para qual nome
+      instrucao: Leia o emissor e os nomes (SAN) do certificado que o servidor apresentou.
+      comandos:
+        - expected: '01#10'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test </dev/null 2>/dev/null | openssl x509 -noout -issuer -ext subjectAltName
+      dicas:
+        - Continue na camada de TLS e olhe o conteúdo do certificado.
+        - O `openssl x509` lê os campos de um certificado.
+        - Passe a saída do `s_client` para `openssl x509 -noout -issuer -ext subjectAltName` e veja o emissor e o SAN.
+      frase: Percebi que o certificado foi emitido pela `RequestLab Intermediate CA` e traz `api.requestlab.test` no SAN.
+    - id: g01-i6
+      titulo: Chamar /api/data
+      instrucao: Chame a rota de dados e leia o corpo da resposta com atenção.
+      comandos:
+        - expected: '01#8'
+          comando_esperado: curl -si -X POST https://api.requestlab.test/api/data | tr -d '\r' | grep -iE "^HTTP|content-type|^\{"
+      dicas:
+        - Olhe a camada da aplicação, ou seja, o que a resposta diz.
+        - Use o `curl` com `-X POST` na rota `/api/data`.
+        - Rode `curl -si -X POST https://api.requestlab.test/api/data` e procure o campo `scenario` no corpo.
+      frase: Percebi que a resposta traz `"scenario":"decoy"`, um valor que a API legítima nunca devolve.
+  diagnostico:
+    - id: g01-d1
+      titulo: Qual é a causa?
+      instrucao: Junte o que você viu no DNS, no TLS e na resposta, e diga o que está acontecendo.
+      frase: 'Concluí que o nome aponta para outro servidor, o `decoy`, que tem certificado válido: o cadeado não prova que estou falando com o servidor certo.'
+  corrigir:
+    - id: g01-c1
+      titulo: Corrigir e conferir
+      instrucao: Corrija o cenário e confira o resultado. O navegador pode guardar o endereço antigo por cerca de 1 minuto.
+      comandos:
+        - texto: lab fix 1
+        - texto: lab check
+      frase: Percebi que, depois do `lab fix 1`, o `lab check` saiu com as três linhas `ok` e o nome voltou a apontar para o `edge`.
+  prevenir:
+    - id: g01-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - Um certificado válido mostra que o servidor tem a chave privada de um certificado emitido para aquele nome por uma CA em que você confia. Ele **não** prova que é o servidor que você pretendia. Quem controla o DNS de um domínio costuma conseguir um certificado válido para ele.
+        - '**Valide o conteúdo, não só o status:** um monitor que só espera 200 teria ficado verde aqui. Faça a verificação periódica conferir o que a resposta traz.'
+        - '**Observe o DNS:** compare, de fora da sua rede, as respostas para os seus nomes com os endereços esperados, e alerte quando mudarem. Proteja com autenticação forte as contas do registrador e do provedor de DNS.'
+        - '**Observe os certificados:** os logs de Certificate Transparency são públicos, então dá para ser avisado quando um certificado novo é emitido para o seu domínio.'
+        - '**Restrinja a emissão:** um registro `CAA` no DNS diz quais autoridades podem emitir certificados para o domínio. Ele não ajuda contra quem consegue alterar o próprio DNS.'
+        - '**Assine a zona:** com DNSSEC, a origem assina as respostas e o resolvedor que valida recusa as adulteradas. Ele não protege se a conta que administra o domínio for tomada.'
+        - '**Não confunda com DoH e DoT:** eles protegem o caminho até o resolvedor, mas não ajudam se o próprio resolvedor mente.'
+      frase: Entendi que o `DNS` e os certificados emitidos para o meu domínio precisam ser monitorados, porque um certificado válido não garante o servidor certo.

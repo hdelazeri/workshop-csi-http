@@ -1,0 +1,66 @@
+---
+import Atividade from '../components/Atividade.astro';
+import Fase from '../components/Fase.astro';
+import Mapa from '../components/Mapa.astro';
+import Progresso from '../components/Progresso.astro';
+import ProximaEtapa from '../components/ProximaEtapa.astro';
+import { atividadesDe, type DadosEtapa } from '../lib/esquema';
+import { caminho, urlDaEtapa } from '../lib/etapas';
+import { FASES } from '../lib/frases';
+import { inline } from '../lib/inline';
+import Base from './Base.astro';
+
+interface Props {
+  etapa: DadosEtapa;
+  anterior?: DadosEtapa;
+  proxima?: DadosEtapa;
+}
+
+const { etapa, anterior, proxima } = Astro.props;
+const ids = atividadesDe(etapa).map((a) => a.id);
+---
+
+<Base titulo={`G${etapa.n} · ${etapa.titulo}`} etapa={etapa.n}>
+  <p class="text-texto-suave font-bold">Etapa G{etapa.n}</p>
+  <h1>{etapa.titulo}</h1>
+  {
+    etapa.chamado && (
+      <p class="bg-superficie-2 border-destaque mt-4 rounded border-l-4 p-4">
+        <strong>Chamado:</strong> “{etapa.chamado}”
+      </p>
+    )
+  }
+  {etapa.intro.map((paragrafo) => <p class="mt-3" set:html={inline(paragrafo)} />)}
+  <div class="bg-superficie sticky top-0 z-10 py-3">
+    <Progresso escopo="etapa" ids={ids} rotulo="Esta etapa" />
+  </div>
+
+  {etapa.mapa.length > 0 && <Mapa linhas={etapa.mapa} />}
+  {etapa.fases && FASES.map((fase) => <Fase fase={fase} atividades={etapa.fases![fase]} />)}
+  {etapa.atividades?.map((atividade) => <Atividade atividade={atividade} />)}
+
+  {
+    etapa.problemas.length > 0 && (
+      <details class="border-borda mt-8 rounded border p-4">
+        <summary class="font-bold">Solução de problemas</summary>
+        {etapa.problemas.map((problema) => (
+          <div class="mt-4">
+            <h3>{problema.titulo}</h3>
+            {problema.texto.map((paragrafo) => <p class="mt-1" set:html={inline(paragrafo)} />)}
+          </div>
+        ))}
+      </details>
+    )
+  }
+
+  <div class="border-borda mt-10 flex flex-wrap items-start justify-between gap-4 border-t pt-6">
+    <p>
+      {anterior ? <a href={urlDaEtapa(anterior)}>← Anterior</a> : <a href={caminho()}>← Início</a>}
+    </p>
+    <ProximaEtapa
+      href={proxima ? urlDaEtapa(proxima) : caminho()}
+      rotulo={proxima ? 'Próxima etapa' : 'Voltar ao início'}
+      total={ids.length}
+    />
+  </div>
+</Base>

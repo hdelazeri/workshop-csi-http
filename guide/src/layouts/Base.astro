@@ -1,0 +1,56 @@
+---
+import '../styles/global.css';
+import NavEtapas from '../components/NavEtapas.astro';
+import { carregarEtapas, manifestoDe } from '../lib/etapas';
+
+interface Props {
+  titulo: string;
+  /** número da etapa; ausente no início e na cola, que nunca são bloqueados */
+  etapa?: number;
+}
+
+const { titulo, etapa } = Astro.props;
+const manifesto = manifestoDe(await carregarEtapas());
+const json = JSON.stringify(manifesto).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>{titulo} · CSI: HTTP</title>
+    {etapa !== undefined && <script is:inline>document.documentElement.setAttribute('data-guard', '');</script>}
+    <noscript><style>#conteudo { display: none; }</style></noscript>
+  </head>
+  <body data-etapa={etapa}>
+    <a href="#principal" class="sr-only focus:not-sr-only focus:absolute focus:bg-superficie focus:p-2">
+      Pular para o conteúdo
+    </a>
+    <div class="mx-auto flex max-w-6xl flex-col md:flex-row">
+      <NavEtapas manifesto={manifesto} atual={etapa} />
+      <main id="principal" class="min-w-0 flex-1 px-4 py-6 md:px-8">
+        <noscript>
+          <p class="bg-alerta-fundo text-alerta rounded p-4 font-bold">
+            O guia precisa de JavaScript para guardar suas confirmações. Ligue o JavaScript e recarregue a página.
+          </p>
+        </noscript>
+        <p data-aviso-armazenamento role="status" hidden class="bg-alerta-fundo text-alerta mb-4 rounded p-4 font-bold">
+          Seu progresso não será salvo se você fechar a página.
+        </p>
+        <p data-aviso-bloqueio role="alert" hidden class="bg-alerta-fundo text-alerta mb-4 rounded p-4 font-bold"></p>
+        <div id="conteudo">
+          <slot />
+        </div>
+        <footer class="border-borda text-texto-suave mt-12 border-t pt-4 text-sm">
+          CSI: HTTP · TDC Porto Alegre 2026. O progresso fica só neste navegador.
+        </footer>
+      </main>
+    </div>
+    <script type="application/json" id="guia-manifesto" is:inline set:html={json} />
+    <script>
+      import '../scripts/guia';
+    </script>
+  </body>
+</html>

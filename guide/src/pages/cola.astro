@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro';
+import { inline } from '../lib/inline';
+
+const A = 'api.requestlab.test';
+const s_client = `openssl s_client -connect ${A}:443 -servername ${A}`;
+
+const grupos: { titulo: string; linhas: [string, string][] }[] = [
+  {
+    titulo: 'lab (no terminal do laboratório)',
+    linhas: [
+      ['lab check', 'confere DNS, TLS e HTTP'],
+      ['lab status', 'mostra o cenário ativo (`-v` mostra cada camada, o que entrega a resposta)'],
+      ['lab break N', 'ativa o cenário `N` (1 a 8) e mostra o chamado'],
+      ['lab fix N', 'corrige o cenário `N`'],
+      ['lab reset', 'volta tudo ao estado saudável'],
+    ],
+  },
+  {
+    titulo: 'dig (DNS)',
+    linhas: [
+      [`dig +short ${A}`, 'só o endereço, pelo DNS configurado na máquina'],
+      [`dig @$LAB_NET.5 ${A} +noall +answer`, 'pergunta ao resolvedor e mostra o TTL'],
+      [`dig @$LAB_NET.6 ${A} +noall +answer`, 'pergunta ao servidor autoritativo'],
+    ],
+  },
+  {
+    titulo: 'curl (HTTP)',
+    linhas: [
+      [`curl -sS https://${A}/healthz`, 'chama a API e mostra o erro, se houver'],
+      [`curl -si https://${A}/login`, 'mostra o status e os cabeçalhos da resposta'],
+      [`curl -s -H 'Host: ${A}' http://$LAB_NET.10/healthz`, 'fala direto com um endereço, informando o nome'],
+      [`curl -si -X OPTIONS https://${A}/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST'`, 'reproduz um preflight de CORS'],
+      [`curl -sk https://${A}/healthz`, 'ignora a verificação do certificado (só para diagnóstico)'],
+    ],
+  },
+  {
+    titulo: 'openssl (TLS)',
+    linhas: [
+      [`${s_client} -CAfile /certs/ca.pem </dev/null`, 'faz o handshake e mostra o código de verificação'],
+      [`${s_client} -showcerts </dev/null`, 'mostra os certificados que o servidor envia'],
+      [`${s_client} </dev/null 2>/dev/null | openssl x509 -noout -issuer -dates -ext subjectAltName`, 'emissor, validade e nomes do certificado'],
+      [`${s_client} -CAfile /certs/ca.pem -verify_hostname ${A} </dev/null`, 'também confere o nome'],
+      ['openssl verify -CAfile /certs/ca.pem -untrusted /certs/int.pem /certs/leaf.pem', 'valida uma cadeia a partir de arquivos'],
+    ],
+  },
+];
+
+const devtools = [
+  '**Network:** cada requisição, com método, status, cabeçalhos e cookies. Marque `Keep log` para não perder nada em um redirecionamento.',
+  '**Console:** as mensagens de erro do navegador, inclusive as de CORS.',
+  '**Application:** em `Cookies`, o que o navegador guardou e com quais atributos.',
+];
+---
+
+<Base titulo="Cola">
+  <h1>Cola de comandos</h1>
+  {
+    grupos.map((grupo) => (
+      <section class="mt-8">
+        <h2>{grupo.titulo}</h2>
+        <dl>
+          {grupo.linhas.map(([comando, explicacao]) => (
+            <div class="mt-3">
+              <dt><code>{comando}</code></dt>
+              <dd class="text-texto-suave" set:html={inline(explicacao)} />
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))
+  }
+  <section class="mt-8">
+    <h2>DevTools (navegador do laboratório)</h2>
+    <p class="mt-2">Abra com <code>F12</code>.</p>
+    <ul class="mt-2 list-disc space-y-2 pl-6">
+      {devtools.map((linha) => <li set:html={inline(linha)} />)}
+    </ul>
+  </section>
+</Base>

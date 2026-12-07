@@ -1,0 +1,22 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Etapa from '../../layouts/Etapa.astro';
+import type { DadosEtapa } from '../../lib/esquema';
+import { carregarEtapas, nn } from '../../lib/etapas';
+
+export const getStaticPaths = (async () => {
+  const etapas = await carregarEtapas();
+  return etapas.map((etapa, i) => ({
+    params: { slug: `${nn(etapa.n)}-${etapa.slug}` },
+    props: { etapa, anterior: etapas[i - 1], proxima: etapas[i + 1] },
+  }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  etapa: DadosEtapa;
+  anterior?: DadosEtapa;
+  proxima?: DadosEtapa;
+}
+---
+
+<Etapa {...Astro.props} />

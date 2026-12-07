@@ -1,0 +1,95 @@
+n: 2
+slug: lugar-errado
+titulo: A zona está certa, mas a aplicação bate no lugar errado
+chamado: a zona está certa, mas a aplicação ainda bate no lugar errado
+intro:
+  - 'Para consultar: o resolvedor é `$LAB_NET.5`, o servidor autoritativo é `$LAB_NET.6`, o endereço do `edge` termina em `.10` e o do `decoy` em `.99`.'
+  - '**Este cenário se corrige sozinho em cerca de 30 segundos.** Leia as atividades de investigação antes de ativá-lo. Se o resolvedor já devolver o endereço do `edge` antes da última delas, rode `lab break 2` de novo.'
+fases:
+  preparar:
+    - id: g02-p1
+      titulo: Ativar o cenário
+      instrucao: O cache vence em cerca de 30 s, então rode este comando **imediatamente antes** de investigar.
+      comandos:
+        - texto: lab break 2
+      frase: Percebi que o `lab` informou o cenário 2 ativo e disse que a zona está certa, mas a aplicação ainda bate no lugar errado.
+  investigar:
+    - id: g02-i1
+      titulo: Perguntar ao autoritativo
+      instrucao: Pergunte à origem da zona e olhe o endereço e o TTL (o número depois do nome).
+      comandos:
+        - expected: '02#2'
+          comando_esperado: dig @$LAB_NET.6 api.requestlab.test +noall +answer
+      dicas:
+        - Olhe a camada de DNS, começando por quem é dono da zona.
+        - O `dig` com `@` pergunta a um servidor específico, e `+noall +answer` mostra o TTL.
+        - Rode `dig @$LAB_NET.6 api.requestlab.test +noall +answer` e veja o segundo campo e o endereço.
+      frase: Percebi que o servidor autoritativo já devolve o endereço do `edge`, com TTL 30.
+    - id: g02-i2
+      titulo: Perguntar ao resolvedor
+      instrucao: Faça a mesma pergunta ao resolvedor e compare o endereço e o TTL.
+      comandos:
+        - expected: '02#1'
+          comando_esperado: dig @$LAB_NET.5 api.requestlab.test +noall +answer
+      dicas:
+        - Continue no DNS, agora no servidor que a aplicação consulta.
+        - Repita o `dig` trocando o servidor depois do `@`.
+        - Rode `dig @$LAB_NET.5 api.requestlab.test +noall +answer` e compare o endereço e o TTL com os do autoritativo.
+      frase: Percebi que o resolvedor ainda devolve o endereço do `decoy`, diferente do que o autoritativo devolveu.
+    - id: g02-i3
+      titulo: Repetir depois de 3 segundos
+      instrucao: Pergunte de novo ao resolvedor e compare o TTL com o da consulta anterior.
+      comandos:
+        - expected: '02#3'
+          comando_esperado: sleep 3; dig @$LAB_NET.5 api.requestlab.test +noall +answer
+      dicas:
+        - Observe como a resposta do resolvedor muda com o tempo.
+        - Uma segunda consulta com `dig`, alguns segundos depois, permite comparar o TTL.
+        - Rode o comando com `sleep 3` e veja se o segundo campo é maior, igual ou menor que antes.
+      frase: Percebi que o `TTL` do resolvedor diminuiu entre duas consultas, o que mostra que a resposta vem do cache.
+    - id: g02-i4
+      titulo: Consultar sem @
+      instrucao: Agora não escolha o servidor e veja o que esta máquina recebe.
+      comandos:
+        - expected: '02#4'
+          comando_esperado: dig api.requestlab.test +noall +answer
+      dicas:
+        - Pense em qual servidor de DNS a máquina usa quando você não diz nenhum.
+        - Sem o `@`, o `dig` usa o servidor configurado no sistema.
+        - Rode `dig api.requestlab.test +noall +answer` e compare com as respostas do `.5` e do `.6`.
+      frase: Percebi que o `dig` sem `@` também usa o resolvedor do laboratório e mostra a mesma resposta antiga.
+    - id: g02-i5
+      titulo: Esperar e perguntar de novo
+      instrucao: Espere cerca de 30 segundos, sem rodar nenhum `lab`, e pergunte outra vez ao resolvedor.
+      comandos:
+        - texto: dig @$LAB_NET.5 +short api.requestlab.test
+      dicas:
+        - Pense no que o número do TTL conta.
+        - Use o mesmo `dig` no resolvedor, depois de deixar o TTL chegar ao fim.
+        - Depois de uns 30 segundos, rode `dig @$LAB_NET.5 +short api.requestlab.test` e veja o final do endereço.
+      frase: Percebi que, depois de cerca de 30 segundos, o resolvedor passou a devolver o endereço do `edge` sem que eu alterasse nada.
+  diagnostico:
+    - id: g02-d1
+      titulo: Qual é a causa?
+      instrucao: Compare o que o autoritativo e o resolvedor disseram, antes e depois da espera.
+      frase: Concluí que a zona já estava correta e que o problema era o cache do resolvedor, que guardou a resposta antiga até o `TTL` vencer.
+  corrigir:
+    - id: g02-c1
+      titulo: Limpar o cache e conferir
+      instrucao: Quando não dá para esperar o TTL, limpa-se o cache. O cache da investigação já venceu, então ative o cenário de novo e rode os comandos em sequência, sem pausas longas. O primeiro `dig` ainda mostra o `decoy`.
+      comandos:
+        - texto: lab break 2
+        - texto: dig +short api.requestlab.test
+        - texto: lab fix 2
+        - texto: dig +short api.requestlab.test
+      frase: Percebi que, depois do `lab fix 2`, o resolvedor devolve o endereço do `edge`.
+  prevenir:
+    - id: g02-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - Corrigir a zona não corrige quem já guardou a resposta. Cada resolvedor pode continuar entregando o valor antigo até o TTL que recebeu chegar a zero.
+        - '**Antes de uma mudança planejada:** reduza o TTL do registro e espere pelo menos o tempo do TTL antigo. Só então mude o endereço, e volte o TTL ao normal depois.'
+        - '**Para observar:** compare com `dig` a resposta do autoritativo com a do resolvedor. Se forem diferentes e o TTL do resolvedor estiver diminuindo, você está vendo cache.'
+        - '**Limpar o cache** só vale para um resolvedor que você administra. Os resolvedores dos seus usuários continuam esperando o TTL.'
+      frase: Entendi que baixar o `TTL` antes de mudar um registro reduz o tempo em que os clientes seguem com a resposta antiga.

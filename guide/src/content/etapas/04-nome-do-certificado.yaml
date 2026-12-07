@@ -1,0 +1,79 @@
+n: 4
+slug: nome-do-certificado
+titulo: CA confiável, e mesmo assim recusa
+chamado: o certificado é de uma CA confiável e mesmo assim recusa
+fases:
+  preparar:
+    - id: g04-p1
+      titulo: Ativar o cenário
+      instrucao: Rode o comando e leia o chamado.
+      comandos:
+        - texto: lab break 4
+      frase: Percebi que o `lab` mostrou o chamado do cenário 4 e confirmou que ele está ativo.
+  investigar:
+    - id: g04-i1
+      titulo: Chamar a API com curl
+      instrucao: Chame a API e leia o motivo da recusa.
+      comandos:
+        - expected: '04#1'
+          comando_esperado: curl -sS https://api.requestlab.test/healthz
+      dicas:
+        - A recusa acontece no TLS, antes de qualquer resposta HTTP.
+        - O `curl` com `-sS` mostra a mensagem de erro.
+        - Rode `curl -sS https://api.requestlab.test/healthz` e veja o que a primeira linha diz sobre o nome.
+      frase: Percebi que o `curl` recusou a conexão dizendo que nenhum nome do certificado casa com `api.requestlab.test`.
+    - id: g04-i2
+      titulo: Ler o SAN do certificado
+      instrucao: Veja para quais nomes o certificado apresentado vale.
+      comandos:
+        - expected: '04#2'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName
+      dicas:
+        - Olhe o conteúdo do certificado, e não a cadeia.
+        - O `openssl x509` mostra a extensão com os nomes, o SAN.
+        - Passe a saída do `s_client` para `openssl x509 -noout -ext subjectAltName` e compare com o nome que você chamou.
+      frase: Percebi que o SAN do certificado é `api.internal.local` e não `api.requestlab.test`.
+    - id: g04-i3
+      titulo: Verificar sem pedir a checagem de nome
+      instrucao: Peça a verificação só com a raiz e olhe o código.
+      comandos:
+        - expected: '04#3'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return" | head -1
+      dicas:
+        - Veja o que a verificação do `openssl` considera por padrão.
+        - Use o `openssl s_client` com `-CAfile` e procure o código de retorno.
+        - Rode o comando e compare o `Verify return code` com o resultado do `curl`.
+      frase: Percebi que o `s_client` sem `-verify_hostname` terminou com o código 0, mesmo com o nome errado.
+    - id: g04-i4
+      titulo: Verificar pedindo a checagem de nome
+      instrucao: Repita a verificação dizendo qual nome você espera.
+      comandos:
+        - expected: '04#4'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem -verify_hostname api.requestlab.test </dev/null 2>&1 | grep -E "Verify return" | head -1
+      dicas:
+        - Falta dizer ao `openssl` qual nome o certificado precisa ter.
+        - O `s_client` tem uma opção para verificar o hostname.
+        - Acrescente `-verify_hostname api.requestlab.test` e compare o código com o anterior.
+      frase: Percebi que, com `-verify_hostname`, o `s_client` terminou com o código 62, `hostname mismatch`.
+  diagnostico:
+    - id: g04-d1
+      titulo: Qual é a causa?
+      instrucao: Junte o erro do `curl`, o SAN e os dois códigos do `s_client`.
+      frase: 'Concluí que a cadeia é confiável, mas o certificado pertence a outro nome: confiar na `CA` não basta, o nome também precisa casar.'
+  corrigir:
+    - id: g04-c1
+      titulo: Corrigir e chamar de novo
+      instrucao: Corrija o cenário e chame a API outra vez.
+      comandos:
+        - texto: lab fix 4
+        - texto: curl -sS https://api.requestlab.test/healthz
+      frase: 'Percebi que, depois do `lab fix 4`, o `curl` voltou a responder `{"ok":true}`.'
+  prevenir:
+    - id: g04-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - São duas perguntas diferentes. A primeira é se alguém de confiança emitiu o certificado. A segunda é se ele foi emitido para o nome que você pediu.
+        - '**Para evitar:** inclua no SAN todos os nomes pelos quais o serviço é chamado, inclusive os internos, e confira antes de publicar o certificado.'
+        - '**Para observar:** nos testes com `openssl`, use `-verify_hostname`. No código, não desligue a verificação de hostname da biblioteca de TLS.'
+      frase: Entendi que o código 0 do `s_client` não prova que o nome confere, e que o cliente precisa verificar o hostname.

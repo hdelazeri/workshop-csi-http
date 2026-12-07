@@ -1,0 +1,79 @@
+n: 6
+slug: botao-sem-dados
+titulo: O botão não carrega os dados
+chamado: o botão não carrega os dados, mas a API está no ar
+intro:
+  - 'O front fica em `https://app.frontlab.test` e chama a API em `api.requestlab.test`. Neste cenário use o navegador do laboratório, com o DevTools aberto (`F12`).'
+fases:
+  preparar:
+    - id: g06-p1
+      titulo: Ativar o cenário
+      instrucao: Rode o comando e leia o chamado.
+      comandos:
+        - texto: lab break 6
+      frase: Percebi que o `lab` mostrou o chamado do cenário 6 e confirmou que ele está ativo.
+  investigar:
+    - id: g06-i1
+      titulo: Clicar em Carregar dados
+      onde: navegador
+      instrucao: Abra `https://app.frontlab.test` e clique em `2. Carregar dados`.
+      dicas:
+        - Comece pelo que o usuário vê.
+        - Use o front do laboratório no navegador do laboratório.
+        - Clique em `2. Carregar dados` e leia o que aparece na caixa abaixo dos botões.
+      frase: Percebi que a página mostrou `ERRO` ao carregar os dados e me mandou olhar o Console do DevTools.
+    - id: g06-i2
+      titulo: Olhar o Console e a aba Network
+      onde: navegador
+      instrucao: Com o DevTools aberto, clique de novo no botão. Leia a mensagem no Console e veja na aba Network as duas linhas `data`, com o `Type` e o `Status` de cada uma. A linha do tipo `preflight` é o `OPTIONS` que o navegador envia antes.
+      dicas:
+        - O erro que a página mostra é genérico, e o navegador guarda o motivo em outro lugar.
+        - Use as abas `Console` e `Network` do DevTools.
+        - 'No Console, procure `CORS policy`. Na Network, compare as duas linhas `data`: uma é `fetch` com `CORS error`, e a outra é `preflight` com um código numérico.'
+      frase: Percebi que o Console acusa bloqueio por CORS e que a aba Network mostra um `preflight` respondido com 403.
+    - id: g06-i3
+      titulo: Reproduzir o preflight com curl
+      instrucao: Faça à mão a pergunta que o navegador fez antes do `POST`.
+      comandos:
+        - expected: '06#1'
+          comando_esperado: "curl -si -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' | tr -d '\\r'"
+      dicas:
+        - Olhe a camada de HTTP, na requisição que vem antes do `POST`.
+        - O `curl` pode enviar um `OPTIONS` com os cabeçalhos `Origin` e `Access-Control-Request-Method`.
+        - Rode o comando e procure o status e algum cabeçalho começando com `Access-Control-`.
+      frase: Percebi que o `OPTIONS` foi respondido com 403 e sem nenhum cabeçalho `Access-Control-*`.
+    - id: g06-i4
+      titulo: Chamar o POST direto, sem e com cookie
+      instrucao: Pule o preflight e chame a API direto, primeiro sem cookie e depois com ele.
+      comandos:
+        - expected: '06#2'
+          comando_esperado: "curl -s -o /dev/null -w '%{http_code}\\n' -X POST https://api.requestlab.test/api/data -H 'Content-Type: application/json' -d '{}'"
+        - expected: '06#3'
+          comando_esperado: "curl -s -X POST https://api.requestlab.test/api/data -H 'Content-Type: application/json' -H 'Cookie: session=s3cr3t' -d '{}'"
+      dicas:
+        - O chamado diz que a API está no ar, e isso dá para testar sem o navegador.
+        - Use o `curl` com `-X POST` em `/api/data`.
+        - 'Compare o status sem cookie com a resposta quando você envia `-H ''Cookie: session=s3cr3t''`.'
+      frase: Percebi que o `POST` direto chega à API, com 401 sem cookie e 200 com cookie, então a API está no ar.
+  diagnostico:
+    - id: g06-d1
+      titulo: Qual é a causa?
+      instrucao: Compare o que o navegador fez com o que o `curl` conseguiu fazer.
+      frase: Concluí que a API rejeita o preflight, e por isso o navegador nem chega a enviar o `POST`.
+  corrigir:
+    - id: g06-c1
+      titulo: Corrigir e repetir no navegador
+      instrucao: Corrija o cenário, volte ao navegador do laboratório e clique em `2. Carregar dados`. Sem ter entrado, a resposta da API é um 401, e depois de `1. Entrar (SSO)` é um 200.
+      comandos:
+        - texto: lab fix 6
+      frase: Percebi que, depois do `lab fix 6`, a chamada do navegador chega à API e recebe a resposta dela.
+  prevenir:
+    - id: g06-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - Antes de um `POST` com `Content-Type` JSON para outra origem, o navegador pergunta com um `OPTIONS` se pode. Se a resposta não autorizar, o `POST` nem sai.
+        - '**Para evitar:** responda ao preflight com sucesso e com os cabeçalhos `Access-Control-Allow-*` corretos, sem exigir autenticação no `OPTIONS`. Confira proxies e firewalls, que também podem barrar o método.'
+        - '**Para observar:** teste o fluxo em um navegador, ou reproduza o preflight com `curl` e confira os cabeçalhos.'
+        - '**CORS não protege a API.** Ele é uma regra que o navegador aplica ao código de outras páginas. Autenticação e autorização continuam sendo trabalho do servidor.'
+      frase: Entendi que o `curl` não aplica a política de CORS, então testar só com `curl` não prova que o navegador consegue chamar a API.

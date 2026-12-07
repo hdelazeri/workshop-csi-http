@@ -1,0 +1,57 @@
+n: 9
+slug: encerramento
+titulo: Encerramento
+intro:
+  - '**O que levar para casa:** investigue por camadas (DNS, TLS e HTTP), compare quem pergunta com quem responde e não tire conclusões só do cadeado ou só do `curl`.'
+  - '**Para ler mais:** a série de artigos [From Enter to 200 OK](https://hdelazeri.dev/writing/from-enter-to-200-ok/), que deu origem a este workshop.'
+mapa:
+  - sintoma: Responde 200, com cadeado válido, mas com o conteúdo errado
+    comando: '`dig` no resolvedor e `dig @` no autoritativo'
+    prova: O registro está divergente (sequestro ou configuração). O TLS não percebe se o impostor tem certificado.
+    observar: Monitor que valida o conteúdo, alerta de mudança na zona, Certificate Transparency, `CAA` e DNSSEC.
+  - sintoma: Corrigido na origem, e continua errado
+    comando: O `TTL` diminuindo entre duas consultas ao resolvedor
+    prova: A resposta vem do cache, e não da origem.
+    observar: Reduzir o `TTL` antes de mudar um registro e comparar o resolvedor com o autoritativo.
+  - sintoma: '`unable to get local issuer certificate`'
+    comando: '`openssl s_client -showcerts`, contando os certificados'
+    prova: A cadeia está incompleta, falta a intermediária. O `s_client` dá 21 e o `openssl verify` dá 20.
+    observar: Testar com um cliente que não guarda intermediárias, e não só com o navegador.
+  - sintoma: '`no alternative certificate subject name`'
+    comando: '`openssl x509 -ext subjectAltName` e `s_client -verify_hostname`'
+    prova: O certificado é de uma CA confiável, mas de outro nome (código 62).
+    observar: Conferir o SAN antes de publicar e nunca desligar a verificação de hostname.
+  - sintoma: '`certificate has expired`'
+    comando: '`openssl x509 -noout -dates`'
+    prova: O certificado está fora da validade (código 10).
+    observar: Renovação automática e alerta com `openssl x509 -checkend`.
+  - sintoma: Erro de CORS no Console, mas o `curl` funciona
+    comando: '`curl -X OPTIONS` com o cabeçalho `Origin`'
+    prova: O preflight foi rejeitado, e quem decide é o navegador.
+    observar: Testar o preflight de cada origem permitida, passando por proxies e firewalls.
+  - sintoma: O erro de CORS só aparece quando há credencial
+    comando: Comparar `Access-Control-Allow-Origin` e `Access-Control-Allow-Credentials`
+    prova: O curinga `*` é incompatível com credenciais.
+    observar: Lista de origens permitidas, com `Vary` igual a `Origin`.
+  - sintoma: O cookie existe e não é enviado
+    comando: 'DevTools, aba Network, `Cookies` da requisição'
+    prova: O bloqueio vem do `SameSite`.
+    observar: Testar o login a partir do site real do front e alertar quando os 401 subirem depois do login.
+atividades:
+  - id: g09-1
+    titulo: Restaurar o laboratório
+    instrucao: Volte tudo ao estado saudável e confira.
+    comandos:
+      - texto: lab reset
+      - texto: lab status
+    frase: 'Percebi que o `lab status` voltou a informar `cenário ativo: nenhum`.'
+  - id: g09-2
+    titulo: Remover o laboratório
+    onde: maquina
+    instrucao: 'Saia do terminal do laboratório com `exit`. Este é o último passo, porque o próprio guia roda no laboratório: **não recarregue nem feche esta página** antes de marcar a confirmação.'
+    comandos:
+      - texto: docker compose down -v
+      - texto: docker compose ps -a
+    texto:
+      - Para liberar também o espaço das imagens baixadas, rode `docker compose down -v --rmi all`.
+    frase: Percebi que os containers, a rede e os volumes do laboratório foram removidos e que o `docker compose ps -a` não lista mais nada.

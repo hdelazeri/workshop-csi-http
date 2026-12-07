@@ -1,0 +1,87 @@
+n: 3
+slug: recusa-a-conexao
+titulo: O serviço que chama a API quebra
+chamado: funciona no navegador, mas o serviço que chama a API quebra
+intro:
+  - 'O chamado diz que funciona no navegador, e é o que costuma acontecer na vida real. **Neste laboratório o navegador também pode recusar a API**, e o motivo aparece no fim desta etapa.'
+  - 'Aqui quem reclama é um serviço que chama a API. No terminal do laboratório, o `curl` faz o papel dele, confiando só na raiz em `/certs/ca.pem`.'
+fases:
+  preparar:
+    - id: g03-p1
+      titulo: Ativar o cenário
+      instrucao: Rode o comando e leia o chamado.
+      comandos:
+        - texto: lab break 3
+      frase: Percebi que o `lab` mostrou o chamado do cenário 3 e confirmou que ele está ativo.
+  investigar:
+    - id: g03-i1
+      titulo: Chamar a API com curl
+      instrucao: Chame a API como o serviço faria e leia o erro inteiro.
+      comandos:
+        - expected: '03#1'
+          comando_esperado: curl -sS https://api.requestlab.test/healthz
+      dicas:
+        - Veja em que momento a conexão falha, antes ou depois de haver uma resposta HTTP.
+        - O `curl` com `-sS` esconde o progresso e mantém a mensagem de erro.
+        - Rode `curl -sS https://api.requestlab.test/healthz` e leia a primeira linha do erro.
+      frase: Percebi que o `curl` recusou a conexão com `unable to get local issuer certificate`.
+    - id: g03-i2
+      titulo: Contar os certificados enviados
+      instrucao: Conte os certificados que o servidor entrega no início da conexão.
+      comandos:
+        - expected: '03#2'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -showcerts </dev/null 2>/dev/null | grep -c "BEGIN CERT"
+      dicas:
+        - Olhe a camada de TLS, antes do HTTP.
+        - O `openssl s_client` mostra o que o servidor envia.
+        - Com `-showcerts`, conte as ocorrências de `BEGIN CERT`.
+      frase: Percebi que o `s_client` mostrou que o servidor enviou apenas 1 certificado.
+    - id: g03-i3
+      titulo: Verificar com s_client
+      instrucao: Peça a verificação com a raiz do laboratório e leia os códigos de erro.
+      comandos:
+        - expected: '03#3'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "verify error|Verify return"
+      dicas:
+        - Continue no TLS e olhe o resultado da verificação.
+        - O `openssl s_client` com `-CAfile` informa um código para cada problema.
+        - Procure as linhas `verify error` e `Verify return code` e anote os números.
+      frase: Percebi que o `s_client` terminou com o código 21 e que o erro 20 aparece junto.
+    - id: g03-i4
+      titulo: Validar a folha sozinha e com a intermediária
+      instrucao: O laboratório guarda os certificados em `/certs`. Valide a folha das duas formas e compare.
+      comandos:
+        - expected: '03#4'
+          comando_esperado: openssl verify -CAfile /certs/ca.pem /certs/leaf.pem
+        - expected: '03#5'
+          comando_esperado: openssl verify -CAfile /certs/ca.pem -untrusted /certs/int.pem /certs/leaf.pem
+      dicas:
+        - Pense no caminho entre o certificado do servidor e a raiz em que você confia.
+        - O `openssl verify` valida arquivos sem abrir conexão nenhuma.
+        - Compare a validação de `/certs/leaf.pem` com e sem `-untrusted /certs/int.pem`.
+      frase: Percebi que a folha só valida quando eu forneço a intermediária com `-untrusted`.
+  diagnostico:
+    - id: g03-d1
+      titulo: Qual é a causa?
+      instrucao: Com o que você viu, diga o que está errado.
+      frase: Concluí que o servidor não envia a intermediária, então o cliente que só confia na raiz (`ca.pem`) não consegue montar a cadeia.
+  corrigir:
+    - id: g03-c1
+      titulo: Corrigir e recontar
+      instrucao: Corrija, conte os certificados de novo (agora devem ser 2) e chame a API.
+      comandos:
+        - texto: lab fix 3
+        - texto: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -showcerts </dev/null 2>/dev/null | grep -c "BEGIN CERT"
+        - texto: curl -sS https://api.requestlab.test/healthz
+      frase: Percebi que, depois do `lab fix 3`, o servidor passou a enviar 2 certificados e a chamada com `curl` funciona.
+  prevenir:
+    - id: g03-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - O cliente confia na raiz, e precisa receber o caminho até ela. A folha foi assinada pela intermediária, que o servidor deve enviar junto.
+        - '**Para evitar:** configure o servidor com o arquivo que tem a folha seguida das intermediárias (no Certbot, por exemplo, é o `fullchain.pem`), e não só a folha.'
+        - '**Para observar:** teste com um cliente que não guarda intermediárias, como o `curl` ou o `openssl s_client`. Um teste só no navegador pode enganar.'
+        - '**Por que o chamado fala em navegador:** navegadores costumam esconder este problema, porque guardam intermediárias já vistas e podem buscar a que falta pelo campo AIA do certificado. Já o `curl`, o Java, o Go e a maioria dos clientes de servidor falham na hora.'
+        - '**E por que aqui o navegador também falha:** o laboratório é offline, o certificado não traz o campo AIA e o navegador não tem a intermediária guardada. Logo depois de uma visita ao site saudável, ele ainda pode abrir a API uma vez, porque acabou de ver a intermediária.'
+      frase: Entendi que o servidor deve enviar a folha e as intermediárias, e que o `openssl s_client -showcerts` é como conferir isso.

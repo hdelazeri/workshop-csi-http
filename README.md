@@ -10,7 +10,7 @@ Nada é alterado na sua máquina: nem `/etc/hosts`, nem os certificados confiáv
 
 - Docker com Compose v2 (`docker compose version` precisa responder).
 - Git, para clonar o repositório.
-- A porta `3000` livre.
+- As portas `3000` e `8080` livres.
 
 ## Como subir
 
@@ -32,6 +32,8 @@ docker compose exec client lab check
 O esperado é `ok` nas três linhas (`DNS`, `TLS` e `HTTP`).
 
 ## Como usar
+
+Abra o guia em <http://localhost:8080> e siga as etapas: é o passo a passo do workshop. Se a porta estiver ocupada, escreva `GUIA_PORT=8090` no arquivo `.env` e suba de novo.
 
 Entre no terminal do laboratório:
 
@@ -86,7 +88,7 @@ docker compose down -v --rmi all
 
 ## Problemas comuns
 
-**A porta `3000` está ocupada.** Pare o programa que está usando a porta e rode `docker compose up -d --no-build` de novo.
+**A porta `3000` ou `8080` está ocupada.** Pare o programa que está usando a porta e rode `docker compose up -d --no-build` de novo.
 
 **A rede `172.28.0.0/24` conflita com outra (VPN, por exemplo).** Rode `docker compose down`, crie na pasta do repositório um arquivo `.env` com outro prefixo (só os três primeiros números) e suba de novo com `docker compose up -d --no-build`:
 

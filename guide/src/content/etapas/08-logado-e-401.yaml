@@ -1,0 +1,89 @@
+n: 8
+slug: logado-e-401
+titulo: Logado, e toda chamada devolve 401
+chamado: o usuário está logado e toda chamada devolve 401
+intro:
+  - 'Use o navegador do laboratório em `https://app.frontlab.test`, com o DevTools aberto (`F12`). O front e a API ficam em sites diferentes.'
+fases:
+  preparar:
+    - id: g08-p1
+      titulo: Ativar o cenário
+      instrucao: Rode o comando e leia o chamado.
+      comandos:
+        - texto: lab break 8
+      frase: Percebi que o `lab` mostrou o chamado do cenário 8 e confirmou que ele está ativo.
+  investigar:
+    - id: g08-i1
+      titulo: Entrar e carregar os dados
+      onde: navegador
+      instrucao: Clique em `1. Entrar (SSO)` e depois em `2. Carregar dados`.
+      dicas:
+        - Reproduza o que o usuário faz, na mesma ordem.
+        - Use os dois botões do front.
+        - Entre, carregue os dados e leia o número no começo da resposta na página.
+      frase: Percebi que, mesmo depois de `Entrar`, o `Carregar dados` recebe 401 da API.
+    - id: g08-i2
+      titulo: Olhar os cookies na requisição
+      onde: navegador
+      instrucao: Descubra se o cookie `session` existe no navegador e se ele foi enviado na chamada de `/api/data`.
+      dicas:
+        - Guardar um cookie e enviá-lo são coisas diferentes.
+        - Compare a aba `Application` com a aba `Network` do DevTools.
+        - 'Na `Network`, clique na linha `data` do tipo `fetch`, abra `Cookies`, marque `Show filtered-out request cookies` e passe o mouse no ícone da coluna `SameSite`.'
+      frase: Percebi que o DevTools mostra o cookie `session` como não enviado nessa requisição entre sites.
+    - id: g08-i3
+      titulo: Ler o Set-Cookie do login
+      instrucao: Veja com quais atributos a API cria o cookie.
+      comandos:
+        - expected: '08#1'
+          comando_esperado: curl -si https://api.requestlab.test/login | tr -d '\r' | grep -iE "^HTTP|set-cookie|location"
+      dicas:
+        - O comportamento do cookie é decidido por quem o cria.
+        - Use o `curl -si` em `/login` para ver os cabeçalhos.
+        - Procure o cabeçalho `Set-Cookie` e leia os atributos depois do valor.
+      frase: Percebi que o `Set-Cookie` traz `SameSite=Strict`.
+    - id: g08-i4
+      titulo: Chamar sem cookie, com a origem do front
+      instrucao: Chame a API como se viesse do front, mas sem cookie.
+      comandos:
+        - expected: '08#2'
+          comando_esperado: "curl -si -X POST https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Content-Type: application/json' -d '{}' | tr -d '\\r' | grep -iE \"^HTTP|access-control|^\\{\""
+      dicas:
+        - Separe o que é CORS do que é autenticação.
+        - Envie um `POST` com o `curl` informando o cabeçalho `Origin` do front.
+        - Veja o status e os cabeçalhos `Access-Control-*` da resposta.
+      frase: Percebi que, sem cookie, a API responde 401 mesmo com os cabeçalhos `Access-Control-*` corretos.
+    - id: g08-i5
+      titulo: Chamar com o cookie enviado à mão
+      instrucao: Repita a chamada, agora colocando o cookie você mesmo.
+      comandos:
+        - expected: '08#3'
+          comando_esperado: "curl -s -X POST https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Content-Type: application/json' -H 'Cookie: session=s3cr3t' -d '{}'"
+      dicas:
+        - Teste se a API aceita a sessão quando o cookie chega até ela.
+        - 'O `curl` permite enviar um cookie com `-H ''Cookie: ...''`.'
+        - 'Acrescente `-H ''Cookie: session=s3cr3t''` e compare com a resposta anterior.'
+      frase: Percebi que, com o cookie `session` enviado à mão, a API responde 200, diferente da chamada sem cookie.
+  diagnostico:
+    - id: g08-d1
+      titulo: Qual é a causa?
+      instrucao: Explique por que o login funciona e a chamada não.
+      frase: Concluí que o cookie é guardado, mas o `SameSite=Strict` impede o navegador de enviá-lo em chamadas entre sites.
+  corrigir:
+    - id: g08-c1
+      titulo: Corrigir, entrar de novo e carregar
+      instrucao: Corrija, veja o novo `Set-Cookie` e, no navegador, clique em `1. Entrar (SSO)` outra vez antes de `2. Carregar dados`. O cookie antigo continua `Strict` até você entrar de novo.
+      comandos:
+        - texto: lab fix 8
+        - texto: curl -si https://api.requestlab.test/login | grep -i set-cookie
+      frase: 'Percebi que, depois do `lab fix 8`, o `Set-Cookie` traz `SameSite=None; Secure` e o `Carregar dados` responde 200 depois de entrar de novo.'
+  prevenir:
+    - id: g08-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - Com `SameSite=Strict`, o navegador não envia o cookie em chamadas feitas a partir de outro site. O login grava o cookie, mas a chamada entre sites sai sem ele.
+        - '**`SameSite=None; Secure`** permite o envio entre sites. Em troca, você precisa de outra defesa contra CSRF, e navegadores que bloqueiam cookies de terceiros podem não enviá-lo mesmo assim.'
+        - '**Outra saída:** servir o front e a API no mesmo site (por exemplo, subdomínios do mesmo domínio) permite manter o cookie restrito.'
+        - '**Para observar:** o DevTools diz por que um cookie ficou de fora. No servidor, um aumento de 401 logo depois do login é um bom sinal de alerta.'
+      frase: Entendi que `SameSite=None` exige `Secure` e que escolher `Strict` ou `None` é uma decisão de segurança, não só de funcionamento.

@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+
+/* tokens: o valor de cada cor muda com o esquema do sistema */
+:root {
+  color-scheme: light dark;
+  --superficie: #ffffff;
+  --superficie-2: #f1f4f8;
+  --borda: #c3ccd8;
+  --texto: #111827;
+  --texto-suave: #43505f;
+  --destaque: #0b57d0;
+  --sobre-destaque: #ffffff;
+  --sucesso: #146c2e;
+  --alerta: #8a4b00;
+  --alerta-fundo: #fff2d9;
+  --bloqueado: #5f6a78;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --superficie: #0f141b;
+    --superficie-2: #19212b;
+    --borda: #3a4655;
+    --texto: #f1f5f9;
+    --texto-suave: #c4cfdc;
+    --destaque: #8ab4f8;
+    --sobre-destaque: #07142b;
+    --sucesso: #7ddc8f;
+    --alerta: #ffd08a;
+    --alerta-fundo: #33260f;
+    --bloqueado: #98a3b1;
+  }
+}
+
+@theme inline {
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-borda: var(--borda);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-destaque: var(--destaque);
+  --color-sobre-destaque: var(--sobre-destaque);
+  --color-sucesso: var(--sucesso);
+  --color-alerta: var(--alerta);
+  --color-alerta-fundo: var(--alerta-fundo);
+  --color-bloqueado: var(--bloqueado);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  /* 1rem = 18px: legível em projetor */
+  html {
+    font-size: 112.5%;
+  }
+  body {
+    @apply bg-superficie text-texto font-sans leading-relaxed;
+  }
+  h1 {
+    @apply text-3xl font-bold leading-tight;
+  }
+  h2 {
+    @apply text-2xl font-bold;
+  }
+  h3 {
+    @apply text-lg font-bold;
+  }
+  a {
+    @apply text-destaque underline underline-offset-2;
+  }
+  code {
+    @apply bg-superficie-2 rounded px-1 font-mono text-[0.92em];
+    overflow-wrap: anywhere;
+  }
+  pre code {
+    @apply bg-transparent p-0;
+    overflow-wrap: normal;
+  }
+  summary {
+    @apply cursor-pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--destaque);
+    outline-offset: 2px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* esconde a etapa até o bloqueio ser conferido */
+html[data-guard] #conteudo {
+  visibility: hidden;
+}

@@ -1,0 +1,15 @@
+---
+interface Props {
+  saida: string;
+  codigo: number;
+}
+
+const { saida, codigo } = Astro.props;
+const texto = saida === '' ? '(sem saída)' : saida;
+---
+
+<details class="mt-2">
+  <summary class="text-destaque">Ver o que eu deveria ter visto</summary>
+  <pre class="bg-superficie-2 border-borda mt-2 overflow-x-auto rounded border p-3 text-sm"><code>{texto}</code></pre>
+  <p class="text-texto-suave text-sm">código de saída: {codigo}</p>
+</details>

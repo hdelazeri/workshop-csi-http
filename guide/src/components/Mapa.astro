@@ -1,0 +1,35 @@
+---
+import type { DadosEtapa } from '../lib/esquema';
+import { inline } from '../lib/inline';
+
+interface Props {
+  linhas: DadosEtapa['mapa'];
+}
+
+const { linhas } = Astro.props;
+const CAMPOS = [
+  ['comando', 'Primeiro olhe'],
+  ['prova', 'O que prova'],
+  ['observar', 'Como pegar antes'],
+] as const;
+---
+
+<section class="mt-8" aria-labelledby="mapa-titulo">
+  <h2 id="mapa-titulo">Mapa de diagnóstico</h2>
+  <p class="mt-2">Do sintoma à causa, para consultar no próximo incidente.</p>
+  {
+    linhas.map((linha) => (
+      <div class="border-borda mt-4 rounded-lg border p-4">
+        <h3 set:html={inline(linha.sintoma)} />
+        <dl>
+          {CAMPOS.map(([campo, rotulo]) => (
+            <div class="mt-2">
+              <dt class="text-texto-suave text-sm font-bold uppercase">{rotulo}</dt>
+              <dd set:html={inline(linha[campo])} />
+            </div>
+          ))}
+        </dl>
+      </div>
+    ))
+  }
+</section>

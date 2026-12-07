@@ -145,3 +145,14 @@ services:
     networks: 
       lab:
         ipv4_address: ${LAB_NET:-172.28.0}.60
+
+
+  guia:                                # guia do participante, em http://localhost:8080
+    image: ghcr.io/hdelazeri/requestlab-guia:${LAB_TAG:-tdc-poa-2026}
+    build:
+      context: guide
+    ports:
+      - 127.0.0.1:${GUIA_PORT:-8080}:80
+    networks:
+      lab:
+        ipv4_address: ${LAB_NET:-172.28.0}.80

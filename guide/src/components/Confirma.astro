@@ -1,0 +1,15 @@
+---
+import { inline } from '../lib/inline';
+
+interface Props {
+  id: string;
+  frase: string;
+}
+
+const { id, frase } = Astro.props;
+---
+
+<label class="border-borda has-checked:border-sucesso mt-4 flex cursor-pointer gap-3 rounded border-2 p-3">
+  <input type="checkbox" id={id} data-check={id} autocomplete="off" class="accent-sucesso mt-1 size-6 shrink-0 cursor-pointer" />
+  <span set:html={inline(frase)} />
+</label>

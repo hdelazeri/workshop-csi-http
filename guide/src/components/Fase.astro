@@ -1,0 +1,31 @@
+---
+import type { DadosAtividade } from '../lib/esquema';
+import type { Fase } from '../lib/frases';
+import Atividade from './Atividade.astro';
+
+interface Props {
+  fase: Fase;
+  atividades: DadosAtividade[];
+}
+
+const { fase, atividades } = Astro.props;
+const TITULOS: Record<Fase, string> = {
+  preparar: 'Preparar',
+  investigar: 'Investigar',
+  diagnostico: 'Diagnóstico',
+  corrigir: 'Corrigir',
+  prevenir: 'Prevenir',
+};
+// as fases seguintes nascem fechadas, para a causa não piscar na tela
+const fechada = fase !== 'preparar' && fase !== 'investigar';
+---
+
+<section data-fase={fase} class="mt-10">
+  <h2>{TITULOS[fase]}</h2>
+  <p data-cadeado hidden={!fechada} class="text-bloqueado border-borda mt-2 rounded border border-dashed p-3">
+    <span aria-hidden="true">🔒</span> Abre quando você terminar a fase anterior
+  </p>
+  <div data-fase-conteudo hidden={fechada}>
+    {atividades.map((atividade) => <Atividade atividade={atividade} />)}
+  </div>
+</section>

@@ -1,0 +1,33 @@
+---
+import type { DadosAtividade } from '../lib/esquema';
+import { inline } from '../lib/inline';
+import Comando from './Comando.astro';
+import Confirma from './Confirma.astro';
+import Dicas from './Dicas.astro';
+
+interface Props {
+  atividade: DadosAtividade;
+}
+
+const { atividade } = Astro.props;
+const { id, titulo, instrucao, onde, comandos, texto, dicas, frase } = atividade;
+const LOCAL = {
+  maquina: 'na sua máquina',
+  laboratorio: 'no terminal do laboratório',
+  navegador: 'no navegador do laboratório',
+};
+---
+
+<article class="border-borda my-6 rounded-lg border p-4" aria-labelledby={`${id}-titulo`}>
+  <h3 id={`${id}-titulo`}>{titulo}</h3>
+  {
+    (comandos.length > 0 || onde === 'navegador') && (
+      <p class="text-texto-suave text-sm font-bold uppercase">{LOCAL[onde]}</p>
+    )
+  }
+  <p class="mt-2" set:html={inline(instrucao)} />
+  {texto.map((paragrafo) => <p class="mt-2" set:html={inline(paragrafo)} />)}
+  {comandos.map((comando) => <Comando comando={comando} />)}
+  {dicas.length > 0 && <Dicas dicas={dicas} />}
+  <Confirma id={id} frase={frase} />
+</article>

@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import { caminho, carregarEtapas, manifestoDe } from '../lib/etapas';
+
+const manifesto = manifestoDe(await carregarEtapas());
+---
+
+<Base titulo="Início">
+  <h1>CSI: HTTP</h1>
+  <p class="mt-4">
+    Em cada etapa você recebe um chamado, investiga no laboratório e marca o que percebeu. A próxima
+    etapa abre quando todas as confirmações da atual estiverem marcadas.
+  </p>
+  <p class="mt-3">
+    Deixe este guia aberto no seu navegador e, ao lado, o navegador do laboratório em{' '}
+    <a href="http://localhost:3000" target="_blank" rel="noopener noreferrer">localhost:3000</a>.
+  </p>
+  <p class="mt-6">
+    <a data-continuar href={manifesto[0]!.url} class="bg-destaque text-sobre-destaque inline-block rounded px-4 py-2 font-bold no-underline">
+      Começar
+    </a>
+  </p>
+  <h2 class="mt-10">Progresso por etapa</h2>
+  <ul class="mt-3 space-y-2">
+    {
+      manifesto.map((e) => (
+        <li data-resumo={e.n}>
+          <strong>G{e.n}</strong> · {e.titulo}: <span data-resumo-texto>0 de {e.ids.length}</span>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="mt-4"><a href={caminho('cola/')}>Cola de comandos</a></p>
+  <h2 class="mt-10">Recomeçar</h2>
+  <p class="mt-2">Apaga todas as confirmações marcadas neste navegador.</p>
+  <button type="button" data-recomecar class="border-borda mt-3 cursor-pointer rounded border px-4 py-2 font-bold">
+    Recomeçar
+  </button>
+</Base>

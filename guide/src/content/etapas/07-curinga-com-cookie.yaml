@@ -1,0 +1,66 @@
+n: 7
+slug: curinga-com-cookie
+titulo: Copiei * e com cookie não funciona
+chamado: copiei * do Stack Overflow e agora, com cookie, não funciona
+intro:
+  - 'Use o navegador do laboratório em `https://app.frontlab.test`, com o DevTools aberto (`F12`).'
+fases:
+  preparar:
+    - id: g07-p1
+      titulo: Ativar o cenário
+      instrucao: Rode o comando e leia o chamado.
+      comandos:
+        - texto: lab break 7
+      frase: Percebi que o `lab` mostrou o chamado do cenário 7 e confirmou que ele está ativo.
+  investigar:
+    - id: g07-i1
+      titulo: Entrar e conferir o cookie
+      onde: navegador
+      instrucao: Clique em `1. Entrar (SSO)`. Depois abra `https://api.requestlab.test/healthz` e olhe os cookies desse endereço no DevTools. Volte então para o front.
+      dicas:
+        - Antes de olhar a falha, confirme que o login deixou alguma coisa no navegador.
+        - A aba `Application` do DevTools lista os cookies.
+        - Em `Application`, abra `Cookies` e depois `https://api.requestlab.test`, e procure `session`.
+      frase: Percebi que, depois de `Entrar`, o cookie `session` apareceu para `api.requestlab.test`.
+    - id: g07-i2
+      titulo: Carregar dados e ler o Console
+      onde: navegador
+      instrucao: No front, clique em `2. Carregar dados` e leia a mensagem do Console até o fim.
+      dicas:
+        - O motivo da recusa não aparece na página.
+        - Use a aba `Console` do DevTools.
+        - Procure a mensagem com `CORS policy` e veja o que ela diz sobre `*` e `credentials`.
+      frase: Percebi que o navegador bloqueou a chamada no `preflight` e que o Console cita o `*` em conflito com o envio de credenciais.
+    - id: g07-i3
+      titulo: Reproduzir o preflight com curl
+      instrucao: Faça à mão o preflight e leia os cabeçalhos devolvidos.
+      comandos:
+        - expected: '07#1'
+          comando_esperado: "curl -si -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' | tr -d '\\r'"
+      dicas:
+        - Olhe os cabeçalhos que a API devolve ao preflight.
+        - Reproduza o `OPTIONS` com o `curl` e a origem do front.
+        - Procure `Access-Control-Allow-Origin` e `Access-Control-Allow-Credentials`.
+      frase: Percebi que o preflight passou (204), mas `Access-Control-Allow-Origin` é `*` e não há `Access-Control-Allow-Credentials`.
+  diagnostico:
+    - id: g07-d1
+      titulo: Qual é a causa?
+      instrucao: Junte a mensagem do Console com os cabeçalhos que você leu.
+      frase: 'Concluí que o `*` não vale quando a requisição envia credenciais: a API precisa devolver a origem específica e `Allow-Credentials: true`.'
+  corrigir:
+    - id: g07-c1
+      titulo: Corrigir e reproduzir o preflight
+      instrucao: Corrija o cenário e veja os cabeçalhos de CORS agora.
+      comandos:
+        - texto: lab fix 7
+        - texto: "curl -si -X OPTIONS https://api.requestlab.test/api/data -H 'Origin: https://app.frontlab.test' -H 'Access-Control-Request-Method: POST' | grep -i access-control"
+      frase: 'Percebi que, depois do `lab fix 7`, a API devolve a origem do front e `Allow-Credentials: true`.'
+  prevenir:
+    - id: g07-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - Com cookie ou outra credencial, o navegador exige que a API diga exatamente qual origem pode ler a resposta.
+        - '**Para evitar:** mantenha uma lista de origens permitidas. Devolva a origem da requisição só quando ela estiver na lista, junto com `Vary: Origin` para os caches não misturarem respostas.'
+        - '**Cuidado:** devolver qualquer origem que chegar, sem lista, contorna a proteção e deixa qualquer site ler respostas com o cookie do usuário.'
+      frase: Entendi que a API deve ter uma lista de origens permitidas e devolver a origem em `Access-Control-Allow-Origin` só quando ela estiver nessa lista.

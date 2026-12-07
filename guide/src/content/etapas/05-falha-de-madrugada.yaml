@@ -1,0 +1,92 @@
+n: 5
+slug: falha-de-madrugada
+titulo: Começou a falhar de madrugada
+chamado: começou a falhar de madrugada
+fases:
+  preparar:
+    - id: g05-p1
+      titulo: Ativar o cenário
+      instrucao: Rode o comando e leia o chamado.
+      comandos:
+        - texto: lab break 5
+      frase: Percebi que o `lab` mostrou o chamado do cenário 5 e confirmou que ele está ativo.
+  investigar:
+    - id: g05-i1
+      titulo: Chamar a API com curl
+      instrucao: Chame a API e leia o erro.
+      comandos:
+        - expected: '05#1'
+          comando_esperado: curl -sS https://api.requestlab.test/healthz
+      dicas:
+        - Veja se a falha é de rede, de TLS ou de HTTP.
+        - O `curl` com `-sS` mostra a mensagem de erro.
+        - Rode `curl -sS https://api.requestlab.test/healthz` e leia o motivo na primeira linha.
+      frase: Percebi que o `curl` recusou a conexão com `certificate has expired`.
+    - id: g05-i2
+      titulo: Ler as datas do certificado
+      instrucao: Veja o período de validade e compare com a data de hoje (`date -u`).
+      comandos:
+        - expected: '05#2'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test </dev/null 2>/dev/null | openssl x509 -noout -dates
+      dicas:
+        - Algo que funcionava e parou sem ninguém mexer costuma ter relação com o tempo.
+        - O `openssl x509` mostra as datas de um certificado.
+        - Use `openssl x509 -noout -dates` e compare o `notAfter` com `date -u`.
+      frase: Percebi que o `notAfter` do certificado está no passado.
+    - id: g05-i3
+      titulo: Verificar com s_client
+      instrucao: Peça a verificação com a raiz do laboratório e leia o código. A linha `Verify return code` pode aparecer repetida, sempre com o mesmo número.
+      comandos:
+        - expected: '05#3'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "verify error|Verify return"
+      dicas:
+        - Continue no TLS e veja se há outros problemas além do primeiro.
+        - O `openssl s_client` com `-CAfile` informa os códigos de erro.
+        - Procure `verify error` e `Verify return code` e veja quantos erros diferentes aparecem.
+      frase: Percebi que o `s_client` terminou com o código 10.
+    - id: g05-i4
+      titulo: Perguntar se o certificado vence
+      instrucao: 'O `-checkend 0` pergunta se o certificado vence nos próximos 0 segundos. Rode o primeiro comando e, logo em seguida, o `echo $?` para ver o código de saída.'
+      comandos:
+        - expected: '05#4'
+          comando_esperado: openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test </dev/null 2>/dev/null | openssl x509 -noout -checkend 0
+        - texto: echo $?
+      dicas:
+        - Pense em como um monitor automático faria a mesma pergunta que você fez lendo as datas.
+        - O `openssl x509` tem a opção `-checkend`, que responde pelo código de saída.
+        - Passe o certificado para `openssl x509 -noout -checkend 0` e depois rode `echo $?`.
+      frase: Percebi que o `-checkend 0` imprimiu `Certificate will expire` e saiu com código 1, algo que dá para usar em monitoramento.
+    - id: g05-i5
+      titulo: Chamar com curl -k
+      instrucao: Agora peça ao `curl` para não verificar o certificado e compare com a primeira chamada.
+      comandos:
+        - expected: '05#5'
+          comando_esperado: curl -sk https://api.requestlab.test/healthz
+      dicas:
+        - Veja o que muda quando o cliente deixa de verificar o certificado.
+        - O `curl` tem a opção `-k`, que desliga a verificação.
+        - Rode `curl -sk https://api.requestlab.test/healthz` e compare com a chamada sem `-k`.
+      frase: Percebi que com `curl -k` a chamada funciona, e que isso esconde o problema em vez de resolvê-lo.
+  diagnostico:
+    - id: g05-d1
+      titulo: Qual é a causa?
+      instrucao: Diga o que está errado, e o que continua certo.
+      frase: 'Concluí que o único problema é a validade: a cadeia e o nome estão corretos, o certificado só passou do `notAfter`.'
+  corrigir:
+    - id: g05-c1
+      titulo: Corrigir e conferir
+      instrucao: Corrija o cenário e confira o caminho inteiro.
+      comandos:
+        - texto: lab fix 5
+        - texto: lab check
+      frase: Percebi que, depois do `lab fix 5`, o `lab check` saiu com as três linhas `ok`.
+  prevenir:
+    - id: g05-v1
+      titulo: Como evitar e observar
+      instrucao: Leia antes de marcar.
+      texto:
+        - Certificado tem data para acabar. Ninguém precisa mexer em nada para o serviço parar.
+        - '**Para evitar:** automatize a emissão e a renovação, e confirme que o servidor recarregou o certificado novo.'
+        - '**Para observar:** alerte com antecedência, olhando o certificado que o servidor realmente apresenta. Com `-checkend 2592000`, o `openssl x509` pergunta pelos próximos 30 dias.'
+        - '**Não use `-k` como correção.** Sem verificação, o cliente aceita qualquer certificado, inclusive o de um impostor.'
+      frase: Entendi que a renovação precisa ser automática e que o `notAfter` do certificado precisa ser monitorado com antecedência.

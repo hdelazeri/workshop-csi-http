@@ -87,13 +87,16 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull images
-        run: docker compose pull pki dns-auth dns-resolver app edge decoy client
+        run: docker compose pull pki dns-auth dns-resolver app edge decoy client guia
 
       - name: Start lab
-        run: docker compose up -d --no-build pki dns-auth dns-resolver app edge decoy client
+        run: docker compose up -d --no-build pki dns-auth dns-resolver app edge decoy client guia
 
       - name: Selftest
         run: docker compose exec -T client lab-selftest
+
+      - name: Guide responds
+        run: curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8080/
 
       - name: Failure logs
         if: failure()

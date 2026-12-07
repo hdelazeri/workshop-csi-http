@@ -1,0 +1,69 @@
+n: 0
+slug: preparacao
+titulo: Preparação
+intro:
+  - '**Pré-requisitos:** Docker com Compose v2 (`docker compose version` precisa responder) e as portas `3000` e `8080` livres na sua máquina.'
+  - 'Os comandos marcados como **na sua máquina** rodam na pasta do repositório. Nada é alterado na sua máquina: nem `/etc/hosts`, nem os certificados confiáveis do sistema.'
+atividades:
+  - id: g00-1
+    titulo: Subir o laboratório e listar os containers
+    onde: maquina
+    instrucao: Se você já está lendo este guia pelo laboratório, os comandos abaixo só confirmam que está tudo no ar. Se estiver instalando pelo pendrive, pule o `pull` (veja "Solução de problemas").
+    comandos:
+      - texto: docker compose pull
+      - texto: docker compose up -d --no-build
+      - texto: docker compose ps -a
+    frase: Percebi que o laboratório subiu sem erro e que o `pki` aparece já finalizado, enquanto os demais serviços seguem rodando.
+  - id: g00-2
+    titulo: Conferir o estado inicial
+    onde: maquina
+    instrucao: Antes de quebrar qualquer coisa, confira o caminho feliz.
+    comandos:
+      - texto: docker compose exec client lab check
+    frase: Percebi que as três linhas, `DNS`, `TLS` e `HTTP`, saíram `ok` antes de eu quebrar qualquer coisa.
+  - id: g00-3
+    titulo: Entrar no terminal do laboratório
+    onde: maquina
+    instrucao: Deixe este terminal aberto, você vai usá-lo no workshop inteiro.
+    comandos:
+      - texto: docker compose exec client bash
+    frase: Percebi que o prompt passou a ser `lab:` e que agora estou dentro do container `client`, e não na minha máquina.
+  - id: g00-4
+    titulo: Ver o estado do laboratório
+    instrucao: Veja se há algum cenário ativo.
+    comandos:
+      - texto: lab status
+    frase: 'Percebi que o `lab status` informa `cenário ativo: nenhum`.'
+  - id: g00-5
+    titulo: Resolver um nome do laboratório
+    instrucao: Os nomes do laboratório só existem aqui dentro. O endereço do `edge` termina em `.10`.
+    comandos:
+      - texto: dig +short app.frontlab.test
+    frase: Percebi que o DNS do laboratório resolve `app.frontlab.test` para o endereço do `edge`.
+  - id: g00-6
+    titulo: Abrir o navegador do laboratório
+    onde: navegador
+    instrucao: Na sua máquina, abra [localhost:3000](http://localhost:3000). Esse é um Chromium que roda dentro do laboratório, já com o front em `https://app.frontlab.test`.
+    frase: Percebi que o navegador do laboratório abriu o front `app.frontlab.test` com cadeado e sem aviso de certificado.
+  - id: g00-7
+    titulo: Abrir uma dica
+    instrucao: 'Quando travar numa investigação, abra uma dica por vez. Experimente agora com esta pergunta: para qual endereço aponta o nome `app.frontlab.test`? Abrir a dica 1 basta.'
+    dicas:
+      - Olhe a camada de DNS, porque antes de qualquer conexão o nome vira um endereço.
+      - O `dig` faz essa pergunta ao DNS.
+      - Rode `dig +short app.frontlab.test` e olhe o endereço devolvido.
+    frase: Percebi que a `Dica 1` só aponta a camada onde procurar e não entrega a resposta.
+problemas:
+  - titulo: A porta 3000 ou 8080 está ocupada
+    texto:
+      - Pare o programa que está usando a porta e rode `docker compose up -d --no-build` de novo.
+      - 'Para trocar a porta do guia, escreva `GUIA_PORT=8090` no arquivo `.env` da pasta do repositório. O progresso é guardado por endereço: ao mudar a porta, ele começa do zero.'
+  - titulo: A rede do laboratório conflita com outra (VPN, por exemplo)
+    texto:
+      - Rode `docker compose down`, escreva `LAB_NET=172.29.0` (só os três primeiros números) no arquivo `.env` da pasta do repositório e suba de novo com `docker compose up -d --no-build`.
+  - titulo: Você já tinha subido o laboratório antes
+    texto:
+      - Os certificados antigos continuam no volume. Recomece do zero com `docker compose down -v` e suba de novo.
+  - titulo: Instalação offline, com o pendrive
+    texto:
+      - Rode `docker load -i requestlab-<arch>.tar.gz` e depois `docker compose up -d --no-build`. Use `amd64` para Intel ou AMD e `arm64` para Apple Silicon e outros ARM.
