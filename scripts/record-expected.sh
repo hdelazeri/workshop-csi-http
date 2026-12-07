@@ -81,8 +81,8 @@ C
 cmds_4() { cat <<C
 curl -sS https://$A/healthz
 $SC </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName
-$SC -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
-$SC -CAfile /certs/ca.pem -verify_hostname $A </dev/null 2>&1 | grep -E "Verify return"
+$SC -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return" | head -1
+$SC -CAfile /certs/ca.pem -verify_hostname $A </dev/null 2>&1 | grep -E "Verify return" | head -1
 C
 }
 cmds_5() { cat <<C

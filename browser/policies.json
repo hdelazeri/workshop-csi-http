@@ -1,4 +1,5 @@
 {
   "BuiltInDnsClientEnabled": false,
-  "DnsOverHttpsMode": "off"
+  "DnsOverHttpsMode": "off",
+  "BlockThirdPartyCookies": false
 }

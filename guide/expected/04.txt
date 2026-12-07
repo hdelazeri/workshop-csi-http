@@ -12,13 +12,11 @@ X509v3 Subject Alternative Name:
     DNS:api.internal.local
 (saída: 0)
 
-$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return"
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem </dev/null 2>&1 | grep -E "Verify return" | head -1
 Verify return code: 0 (ok)
 (saída: 0)
 
-$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem -verify_hostname api.requestlab.test </dev/null 2>&1 | grep -E "Verify return"
+$ openssl s_client -connect api.requestlab.test:443 -servername api.requestlab.test -CAfile /certs/ca.pem -verify_hostname api.requestlab.test </dev/null 2>&1 | grep -E "Verify return" | head -1
 Verify return code: 62 (hostname mismatch)
-    Verify return code: 62 (hostname mismatch)
-    Verify return code: 62 (hostname mismatch)
 (saída: 0)
 

@@ -1,0 +1,132 @@
+name: publish
+
+on:
+  push:
+    tags: ['tdc-*', 'v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag das imagens'
+        required: true
+
+env:
+  LAB_TAG: ${{ inputs.tag || github.ref_name }}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # cada arquitetura é construída num runner nativo e publicada como :TAG-<arch>
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/bake-action@v7
+        env:
+          LAB_TAG: ${{ env.LAB_TAG }}-${{ matrix.arch }}
+        with:
+          # usa o checkout local (o padrão da action é o contexto Git remoto)
+          source: .
+          files: docker-compose.yml
+          push: true
+
+  # junta :TAG-amd64 e :TAG-arm64 em :TAG
+  merge:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-platform tags
+        shell: bash
+        run: |
+          images=$(docker compose config --images | sort -u)
+          for i in $images; do
+            docker buildx imagetools create -t "$i" "$i-amd64" "$i-arm64"
+            docker buildx imagetools inspect "$i"
+          done
+
+  verify:
+    needs: merge
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull images
+        run: docker compose pull pki dns-auth dns-resolver app edge decoy client
+
+      - name: Start lab
+        run: docker compose up -d --no-build pki dns-auth dns-resolver app edge decoy client
+
+      - name: Selftest
+        run: docker compose exec -T client lab-selftest
+
+      - name: Failure logs
+        if: failure()
+        run: docker compose logs
+
+  offline:
+    needs: verify
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Save images
+        shell: bash # liga o pipefail: falha do docker save não passa pelo gzip
+        run: |
+          images=$(docker compose config --images | sort -u)
+          for i in $images; do docker pull "$i"; done
+          # shellcheck disable=SC2086 # um argumento por imagem, de propósito
+          docker save --platform linux/${{ matrix.arch }} $images | gzip > requestlab-${{ matrix.arch }}.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: requestlab-${{ matrix.arch }}
+          path: requestlab-${{ matrix.arch }}.tar.gz
+          compression-level: 0
+          if-no-files-found: error
