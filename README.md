@@ -103,3 +103,5 @@ Para construir as imagens a partir do código, em vez de baixá-las:
 ```bash
 docker compose up -d --build
 ```
+
+Antes, crie um arquivo `.env` com `LAB_TAG=dev`. Sem ele, as imagens construídas na sua máquina recebem o mesmo nome das publicadas.

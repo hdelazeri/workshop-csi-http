@@ -15,7 +15,7 @@ volumes:
 
 services:
   pki:
-    image: ghcr.io/hdelazeri/requestlab-pki:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-pki:${LAB_TAG:-tdc-poa-2026}
     build:
       context: ./pki
     volumes:
@@ -25,7 +25,7 @@ services:
       - lab
 
   dns-auth:
-    image: ghcr.io/hdelazeri/requestlab-dns-auth:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-dns-auth:${LAB_TAG:-tdc-poa-2026}
     build: 
       context: ./dns
       additional_contexts:
@@ -41,7 +41,7 @@ services:
         ipv4_address: ${LAB_NET:-172.28.0}.6
 
   dns-resolver:
-    image: ghcr.io/hdelazeri/requestlab-dns-resolver:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-dns-resolver:${LAB_TAG:-tdc-poa-2026}
     build: 
       context: ./dns
       additional_contexts:
@@ -57,7 +57,7 @@ services:
         ipv4_address: ${LAB_NET:-172.28.0}.5
 
   app:
-    image: ghcr.io/hdelazeri/requestlab-app:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-app:${LAB_TAG:-tdc-poa-2026}
     build: 
       context: app
       dockerfile: Dockerfile
@@ -68,7 +68,7 @@ services:
         ipv4_address: ${LAB_NET:-172.28.0}.20
 
   edge:
-    image: ghcr.io/hdelazeri/requestlab-edge:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-edge:${LAB_TAG:-tdc-poa-2026}
     build:
       context: edge
       additional_contexts:
@@ -88,7 +88,7 @@ services:
         ipv4_address: ${LAB_NET:-172.28.0}.10
 
   decoy:
-    image: ghcr.io/hdelazeri/requestlab-decoy:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-decoy:${LAB_TAG:-tdc-poa-2026}
     build: 
       context: decoy
       dockerfile: Dockerfile
@@ -102,7 +102,7 @@ services:
         ipv4_address: ${LAB_NET:-172.28.0}.99
 
   client:
-    image: ghcr.io/hdelazeri/requestlab-client:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-client:${LAB_TAG:-tdc-poa-2026}
     build:
       context: ./client
     environment: *env
@@ -121,7 +121,7 @@ services:
         ipv4_address: ${LAB_NET:-172.28.0}.50
 
   browser:                             # Chromium em container, em http://localhost:3000
-    image: ghcr.io/hdelazeri/requestlab-browser:${LAB_TAG:-dev}
+    image: ghcr.io/hdelazeri/requestlab-browser:${LAB_TAG:-tdc-poa-2026}
     build: 
       context: browser
       dockerfile: Dockerfile
